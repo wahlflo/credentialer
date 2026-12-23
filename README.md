@@ -11,6 +11,7 @@ hardcoded credentials etc.
 
 The output format of the tool can be set to ``json`` or ``csv`` which allows easy post-processing.
 Also, the tool allows to resume paused scans. 
+Optionally, the content of archives (zip, 7z, rar, tar, gz, ...) is scanned as well, without extracting them to disk.
 
 As it is hard to distinguish between real passwords and nonsense and placeholders 
 the tool is implemented in such a way that it rather generates a false positive 
@@ -160,6 +161,12 @@ use the ``-help`` flag to view the available parameters:
 ```
 > credentialer.exe -help
 Usage of credentialer.bin:
+  -archive-max-depth int
+        maximum nesting depth of archives within archives, requires -inspect-archives (default 5)
+  -archive-max-entry-size int
+        maximum decompressed size in MB of a single file within an archive, larger files are skipped, requires -inspect-archives (default 100)
+  -archive-max-total-size int
+        maximum decompressed size in MB which is read from one archive, protects against archive bombs, requires -inspect-archives (default 4096)
   -debug
         displays debug information
   -failed-log string
@@ -172,6 +179,8 @@ Usage of credentialer.bin:
         path to the directory which should be scanned
   -ignore-ext string
         comma separated list of file extensions which are not scanned, e.g. ".exe,.dll,.zip"
+  -inspect-archives
+        scan the content of archives (zip, 7z, rar, tar, gz, bz2, xz, zst), password protected archives are skipped
   -llm string
         which large language model should be used for fine tuning, possible options: [none, ollama], default is none (default "none")
   -no-color
@@ -197,6 +206,23 @@ Extensions are compared case-insensitively, the leading dot is optional and mult
 ```
 credentialer.exe -i repo -ignore-ext ".exe,.dll,.zip,.tar.gz"
 ```
+
+### Scan the content of archives
+With ``-inspect-archives`` the files within archives are scanned as well. This is disabled by default.
+```
+credentialer.exe -i repo -inspect-archives
+```
+- Supported formats: ``zip`` (including ``jar``, ``war``, ``apk``, ``docx``, ``xlsx``, ...), ``7z``, ``rar``, ``tar``
+  and the compressed formats ``gz``, ``bz2``, ``xz`` and ``zst`` (e.g. ``.tar.gz``, ``.tgz`` or a single ``config.yml.gz``).
+  Archives are recognized by their file header, not by their file extension.
+- Archives are **not extracted to disk**: their entries are decompressed one after another in memory, scanned and discarded.
+- Archives within archives are scanned recursively up to ``-archive-max-depth`` levels (default 5).
+- Findings within archives are reported with the path of the archive and the path within the archive separated by ``!/``,
+  e.g. ``C:\backup\website.zip!/config/database.yml`` or ``backup.zip!/logs.tar.gz!/app.log``.
+- Password protected archives or entries are skipped and, like entries exceeding the size limits, logged to the ``-failed-log``.
+- Protection against archive bombs: files within an archive larger than ``-archive-max-entry-size`` MB (default 100) are skipped and
+  at most ``-archive-max-total-size`` MB (default 4096) are decompressed per archive.
+- ``-ignore-ext`` also applies to files within archives.
 
 ### Output Formats
 Multiple output formats are supported: ``text``, ``json`` and ``csv``. The default is ``text`` which is ideal
