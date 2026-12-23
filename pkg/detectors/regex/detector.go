@@ -59,6 +59,7 @@ var BasicPattern = []patterns.Pattern{
 	tokens.StripeApiKey(),
 	tokens.TelegramBotToken(),
 	tokens.TwilioAccessToken(),
+	tokens.SlackAppLevelToken(),
 	tokens.GitLabRunnerAuthenticationToken(),
 	tokens.GitLabRunnerRegistrationToken(),
 	tokens.GitLabDeployToken(),

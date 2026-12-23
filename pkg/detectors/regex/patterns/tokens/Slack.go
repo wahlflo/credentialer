@@ -40,3 +40,10 @@ func SlackWebhookToken() patterns.Pattern {
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("T[a-zA-Z0-9_]{8}/B[a-zA-Z0-9_]{8}/[a-zA-Z0-9_]{24}"), 0)
 	return pattern
 }
+
+func SlackAppLevelToken() patterns.Pattern {
+	pattern := patterns.NewSimpleRegexPattern("Slack - App-Level Token", interfaces.FindingPriorityHigh)
+	pattern.AddKeywords("xapp-")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("xapp-[0-9]+-[A-Z0-9]+-[0-9]+-[a-fA-F0-9]{64}"), 0)
+	return pattern
+}

@@ -48,3 +48,24 @@ func Test_SlackUserToken_negative(t *testing.T) {
 	content := slackUserPrefix + "123-456-" + strings.Repeat("aB3", 8)
 	require.Empty(t, SlackOAuthUserAccessToken().GetMatches("", []byte(content)))
 }
+
+func Test_SlackAppLevelToken_positive(t *testing.T) {
+	for _, token := range []string{
+		"xa" + "pp-1-" + "A0123456789-1234567890123-" + strings.Repeat("0123456789abcdef", 4),
+	} {
+		for _, content := range []string{token, "KEY=" + token + "\n", "x = \"" + token + "\"\r\n", "'" + token + "'"} {
+			require.Equal(t, []string{token}, SlackAppLevelToken().GetMatches("", []byte(content)), content)
+		}
+	}
+}
+
+func Test_SlackAppLevelToken_negative(t *testing.T) {
+	for _, content := range []string{
+		"xa" + "pp-1-" + "A0123456789-1234567890123-" + strings.Repeat("0123456789abcdef", 4)[:63],
+		"xa" + "pp-1-" + "A0123456789-1234567890123-" + strings.Repeat("0123456789abcdef", 4) + "0",
+		"xa" + "pp-1-" + "a0123456789-1234567890123-" + strings.Repeat("0123456789abcdef", 4),
+		"xa" + "pp-1-" + "A0123456789-1234567890123-" + strings.Repeat("0123456789abcdeg", 4),
+	} {
+		require.Empty(t, SlackAppLevelToken().GetMatches("", []byte(content)), content)
+	}
+}
