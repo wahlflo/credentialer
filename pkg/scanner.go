@@ -2,8 +2,10 @@ package pkg
 
 import (
 	"io"
+	"log/slog"
 	"os"
 
+	"github.com/wahlflo/credentialer/pkg/archives"
 	"github.com/wahlflo/credentialer/pkg/interfaces"
 )
 
@@ -17,6 +19,7 @@ type Scanner struct {
 	numberOfFilesScanned    safeCounter
 	numberOfScannersRunning safeCounter
 	llm                     interfaces.LlmConnector
+	archiveInspector        *archives.Inspector
 }
 
 func NewScanner(queuedFiles chan interfaces.File, output interfaces.OutputFormatter, llm interfaces.LlmConnector) *Scanner {
@@ -45,6 +48,12 @@ func (scanner *Scanner) SetOptionLogFilesWhichCouldNotBeScanned() {
 
 func (scanner *Scanner) GetFilesWhichCouldNotBeScanned() chan string {
 	return scanner.errorFiles
+}
+
+// SetOptionInspectArchives enables scanning the content of archives (zip, 7z, rar, tar, gzip, ...).
+// Archives are not extracted to disk, their entries are streamed one by one into memory.
+func (scanner *Scanner) SetOptionInspectArchives(options archives.Options) {
+	scanner.archiveInspector = archives.NewInspector(options)
 }
 
 // AddDetector adds a new detector to the scanner
@@ -105,6 +114,9 @@ func (scanner *Scanner) scanLoop() {
 		}
 
 		scanner.scanFile(loadedFile)
+		if scanner.archiveInspector != nil {
+			scanner.archiveInspector.Walk(loadedFile, scanner.scanFile, scanner.reportSkippedArchiveEntry)
+		}
 		scanner.numberOfFilesScanned.Increment()
 		if scanner.scannedFiles != nil {
 			scanner.scannedFiles <- loadedFile.GetFilepath()
@@ -115,6 +127,15 @@ func (scanner *Scanner) scanLoop() {
 func (scanner *Scanner) scanFile(loadedFile interfaces.LoadedFile) {
 	for _, detector := range scanner.detectors {
 		_ = detector.Check(scanner.output, loadedFile)
+	}
+}
+
+// reportSkippedArchiveEntry handles archives or archive entries which could not be inspected,
+// e.g. because they are password protected or exceed the size limits.
+func (scanner *Scanner) reportSkippedArchiveEntry(path string, reason error) {
+	slog.Debug("archive content could not be inspected", "path", path, "reason", reason)
+	if scanner.errorFiles != nil {
+		scanner.errorFiles <- path
 	}
 }
 

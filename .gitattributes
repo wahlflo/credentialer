@@ -1,0 +1,2 @@
+# test fixtures must not be touched by core.autocrlf
+pkg/archives/testdata/** binary

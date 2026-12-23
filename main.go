@@ -17,6 +17,7 @@ import (
 	"github.com/fatih/color"
 	"github.com/wahlflo/credentialer/llms"
 	"github.com/wahlflo/credentialer/pkg"
+	"github.com/wahlflo/credentialer/pkg/archives"
 	"github.com/wahlflo/credentialer/pkg/detectors"
 	"github.com/wahlflo/credentialer/pkg/interfaces"
 	"github.com/wahlflo/credentialer/pkg/output_formatters"
@@ -40,7 +41,13 @@ type appOptions struct {
 	ollamaModel                          string
 	ollamaSessions                       int
 	ignoredExtensions                    string
+	inspectArchives                      bool
+	archiveMaxDepth                      int
+	archiveMaxEntrySizeInMB              int64
+	archiveMaxTotalSizeInMB              int64
 }
+
+const bytesPerMegabyte = 1024 * 1024
 
 func (o *appOptions) parse() error {
 	flag.StringVar(&o.pathToDirectory, "i", "", "path to the directory which should be scanned")
@@ -58,6 +65,11 @@ func (o *appOptions) parse() error {
 	flag.StringVar(&o.ollamaModel, "ollama-model", "llama3", "name of the model which should be used, default is llama3")
 	flag.BoolVar(&o.debug, "debug", false, "displays debug information")
 	flag.StringVar(&o.ignoredExtensions, "ignore-ext", "", "comma separated list of file extensions which are not scanned, e.g. \".exe,.dll,.zip\"")
+	defaultArchiveOptions := archives.DefaultOptions()
+	flag.BoolVar(&o.inspectArchives, "inspect-archives", false, "scan the content of archives (zip, 7z, tar, gz, bz2, xz), password protected archives are skipped")
+	flag.IntVar(&o.archiveMaxDepth, "archive-max-depth", defaultArchiveOptions.MaxDepth, "maximum nesting depth of archives within archives, requires -inspect-archives")
+	flag.Int64Var(&o.archiveMaxEntrySizeInMB, "archive-max-entry-size", defaultArchiveOptions.MaxEntrySize/bytesPerMegabyte, "maximum decompressed size in MB of a single file within an archive, larger files are skipped, requires -inspect-archives")
+	flag.Int64Var(&o.archiveMaxTotalSizeInMB, "archive-max-total-size", defaultArchiveOptions.MaxTotalSize/bytesPerMegabyte, "maximum decompressed size in MB which is read from one archive, protects against archive bombs, requires -inspect-archives")
 	flag.Parse()
 
 	outputFile, err := o.parseFindingDestination()
@@ -84,7 +96,34 @@ func (o *appOptions) parse() error {
 		}
 	}
 
+	return o.validateArchiveOptions()
+}
+
+func (o *appOptions) validateArchiveOptions() error {
+	defaults := archives.DefaultOptions()
+	if !o.inspectArchives {
+		if o.archiveMaxDepth != defaults.MaxDepth || o.archiveMaxEntrySizeInMB != defaults.MaxEntrySize/bytesPerMegabyte || o.archiveMaxTotalSizeInMB != defaults.MaxTotalSize/bytesPerMegabyte {
+			return errors.New("[!] the options -archive-max-depth, -archive-max-entry-size and -archive-max-total-size can only be specified together with -inspect-archives")
+		}
+		return nil
+	}
+	if o.archiveMaxDepth < 1 {
+		return errors.New("[!] the option -archive-max-depth has to be at least 1")
+	}
+	if o.archiveMaxEntrySizeInMB < 1 || o.archiveMaxTotalSizeInMB < 1 {
+		return errors.New("[!] the options -archive-max-entry-size and -archive-max-total-size have to be at least 1")
+	}
 	return nil
+}
+
+// archiveOptions converts the CLI flags into options for the archive inspector.
+func (o *appOptions) archiveOptions(isIgnored func(filename string) bool) archives.Options {
+	return archives.Options{
+		MaxDepth:     o.archiveMaxDepth,
+		MaxEntrySize: o.archiveMaxEntrySizeInMB * bytesPerMegabyte,
+		MaxTotalSize: o.archiveMaxTotalSizeInMB * bytesPerMegabyte,
+		IsIgnored:    isIgnored,
+	}
 }
 
 func (o *appOptions) parseOutputFormatOption(file *os.File) error {
@@ -318,6 +357,11 @@ func main() {
 	scanner := pkg.NewScanner(fileQueue, outputFormat, llmConnector)
 	for _, detector := range detectors.LoadBasicDetectors() {
 		scanner.AddDetector(detector)
+	}
+
+	if options.inspectArchives {
+		logMessage(options.silent, "content of archives is scanned (without extracting them to disk)")
+		scanner.SetOptionInspectArchives(options.archiveOptions(extensionFilter.IsIgnored))
 	}
 
 	if options.optionLogScannedFiles != "" {
