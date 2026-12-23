@@ -98,6 +98,8 @@ any obvious false positives if necessary
     - Slack - OAuth v2 Refresh Token
     - Slack - Webhook URL
     - Stripe - API Key
+    - Stripe - Restricted API Key
+    - Stripe - Webhook Signing Secret
     - Telegram - Bot Authentication Token
     - Terraform Cloud / HCP Terraform - API Token
     - Twilio - API Key

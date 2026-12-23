@@ -31,3 +31,46 @@ func Test_StripeApiKey_negative(t *testing.T) {
 	}, "\n")
 	require.Empty(t, StripeApiKey().GetMatches("", []byte(content)))
 }
+
+func Test_StripeRestrictedApiKey_positive(t *testing.T) {
+	for _, token := range []string{
+		"rk_" + "live_" + strings.Repeat("aB3", 8),
+		"rk_" + "live_" + strings.Repeat("aB3", 33),
+	} {
+		for _, content := range []string{token, "KEY=" + token + "\n", "x = \"" + token + "\"\r\n", "'" + token + "'"} {
+			require.Equal(t, []string{token}, StripeRestrictedApiKey().GetMatches("", []byte(content)), content)
+		}
+	}
+}
+
+func Test_StripeRestrictedApiKey_negative(t *testing.T) {
+	for _, content := range []string{
+		"rk_" + "live_" + strings.Repeat("a", 23),
+		"rk_" + "live_" + strings.Repeat("a", 248),
+		"xrk_" + "live_" + strings.Repeat("a", 30),
+		"rk_" + "test_" + strings.Repeat("a", 30),
+	} {
+		require.Empty(t, StripeRestrictedApiKey().GetMatches("", []byte(content)), content)
+	}
+}
+
+func Test_StripeWebhookSigningSecret_positive(t *testing.T) {
+	for _, token := range []string{
+		"wh" + "sec_" + strings.Repeat("aB3xY9Zq", 4),
+		"wh" + "sec_" + strings.Repeat("aB3", 20),
+	} {
+		for _, content := range []string{token, "KEY=" + token + "\n", "x = \"" + token + "\"\r\n", "'" + token + "'"} {
+			require.Equal(t, []string{token}, StripeWebhookSigningSecret().GetMatches("", []byte(content)), content)
+		}
+	}
+}
+
+func Test_StripeWebhookSigningSecret_negative(t *testing.T) {
+	for _, content := range []string{
+		"wh" + "sec_" + strings.Repeat("a", 31),
+		"xwh" + "sec_" + strings.Repeat("a", 32),
+		"wh" + "sec_" + strings.Repeat("a", 20) + "_" + strings.Repeat("a", 20),
+	} {
+		require.Empty(t, StripeWebhookSigningSecret().GetMatches("", []byte(content)), content)
+	}
+}

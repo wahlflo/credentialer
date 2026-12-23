@@ -123,6 +123,8 @@ func corpus() string {
 		"dckr" + "_pat_" + strings.Repeat("aB3_-z9", 3) + "Qw7Er6",
 		"hf" + "_" + strings.Repeat("aB3xY9Zq", 4) + "Lm",
 		"S" + "G." + strings.Repeat("aB3_-z9", 3) + "Q" + "." + strings.Repeat("xY9-_", 8) + "Lm7",
+		"rk_" + "live_" + strings.Repeat("aB3", 8),
+		"wh" + "sec_" + strings.Repeat("aB3xY9Zq", 4),
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

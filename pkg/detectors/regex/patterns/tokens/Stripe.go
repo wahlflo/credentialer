@@ -12,3 +12,17 @@ func StripeApiKey() patterns.Pattern {
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("sk_live_[0-9a-zA-Z]{24,247}"), 0)
 	return pattern
 }
+
+func StripeRestrictedApiKey() patterns.Pattern {
+	pattern := patterns.NewSimpleRegexPattern("Stripe - Restricted API Key", interfaces.FindingPriorityHigh)
+	pattern.AddKeywords("rk_live_")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("rk_live_[0-9a-zA-Z]{24,247}"), 0)
+	return pattern
+}
+
+func StripeWebhookSigningSecret() patterns.Pattern {
+	pattern := patterns.NewSimpleRegexPattern("Stripe - Webhook Signing Secret", interfaces.FindingPriorityHigh)
+	pattern.AddKeywords("whsec_")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("whsec_[a-zA-Z0-9]{32,}"), 0)
+	return pattern
+}
