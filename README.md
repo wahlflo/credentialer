@@ -91,11 +91,19 @@ any obvious false positives if necessary
     - GitLab - Runner Authentication Token
     - GitLab - Runner Registration Token
     - GitLab - SCIM OAuth Token
+    - GitLab - OAuth Application Secret
+    - GitLab - Job-scoped Runner Token
+    - GitLab - Incoming Mail Token
+    - GitLab - Agent for Kubernetes Token
+    - GitLab - Workspace Token
+    - GitLab - Feature Flags Client Token
+    - GitLab - Health Check Access Token
     - Google Cloud - API Key
     - Google Cloud - OAuth Client Secret
     - Grafana - Service Account Token
     - Grafana Cloud - API Token
     - HashiCorp Vault - Batch Token
+    - HashiCorp Vault - Recovery Token
     - HashiCorp Vault - Service Token
     - Hugging Face - Access Token
     - Linear - API Key
@@ -111,6 +119,7 @@ any obvious false positives if necessary
     - SendGrid - API Key
     - Sentry - Organization Auth Token
     - Sentry - User Auth Token
+    - Sentry - Service Account Token
     - Shopify - Access Token
     - Slack - App-Level Token
     - Slack - OAuth v2 Bot Access Token
@@ -118,17 +127,20 @@ any obvious false positives if necessary
     - Slack - OAuth v2 Configuration Token
     - Slack - OAuth v2 Refresh Token
     - Slack - Webhook URL
+    - Slack - Rotating Bot / App-Level Token
+    - Slack - Workflow Token
     - Square - Access Token
     - Square - OAuth Secret
     - Stripe - API Key
     - Stripe - Restricted API Key
     - Stripe - Webhook Signing Secret
     - Supabase - Access Token
+    - Supabase - Secret API Key
     - Telegram - Bot Authentication Token
     - Terraform Cloud / HCP Terraform - API Token
     - Twilio - API Key
   - JSON Web Tokens (JWT): reported with priority `low`, issuer and expiration date are added to the finding name
-  - Checksum validation: classic GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`) and npm tokens (`npm_`) contain a CRC32 checksum. Tokens with an invalid checksum (e.g. placeholders in documentation) are reported with priority `low`.
+  - Checksum validation: classic GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`) and npm tokens (`npm_`) contain a CRC32 checksum. Tokens with an invalid checksum (e.g. placeholders in documentation) are not reported.
 
 ### Something missing?
 Do you miss a detector for something, feel free to create a GitHub issue.

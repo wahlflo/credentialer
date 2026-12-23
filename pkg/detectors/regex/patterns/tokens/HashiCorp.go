@@ -21,6 +21,15 @@ func HashiCorpVaultBatchToken() patterns.Pattern {
 	return pattern
 }
 
+// HashiCorpVaultRecoveryToken detects Vault recovery tokens,
+// see https://developer.hashicorp.com/vault/docs/concepts/tokens#token-prefixes
+func HashiCorpVaultRecoveryToken() patterns.Pattern {
+	pattern := patterns.NewSimpleRegexPattern("HashiCorp Vault - Recovery Token", interfaces.FindingPriorityHigh)
+	pattern.AddKeywords("hvr.")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("hvr\\.[a-zA-Z0-9_-]{24,}"), 0)
+	return pattern
+}
+
 func TerraformCloudApiToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Terraform Cloud / HCP Terraform - API Token", interfaces.FindingPriorityHigh)
 	pattern.AddKeywords(".atlasv1.")

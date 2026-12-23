@@ -38,19 +38,15 @@ func encodeBase62(value uint32, width int) string {
 	return string(result)
 }
 
-// qualityCheckGitHubChecksum lowers the priority of tokens with an invalid checksum, which are
-// placeholders or fake tokens (e.g. in documentation or tests). They are not dropped, in case
-// GitHub changes the token format.
+// qualityCheckGitHubChecksum drops tokens with an invalid checksum: they are placeholders or
+// fake tokens (e.g. in documentation or tests) and can not be used to authenticate.
+// Only tokens in the current format (40 characters) are validated: GitHub announced that tokens
+// may get longer (up to 255 characters) and installation tokens can be JWTs (ghs_<APPID>_<JWT>).
+// For these formats the checksum is not documented, so they are always reported.
 func qualityCheckGitHubChecksum(originalFinding interfaces.Finding, _ interfaces.LoadedFile, _ interfaces.LlmConnector) interfaces.Finding {
-	if hasValidGitHubChecksum(originalFinding.GetValue()) {
+	value := originalFinding.GetValue()
+	if len(value) != gitHubTokenPrefixLength+gitHubTokenEntropyLength+gitHubChecksumLength || hasValidGitHubChecksum(value) {
 		return originalFinding
 	}
-	return interfaces.FindingInstance{
-		File:                    originalFinding.GetFile(),
-		Name:                    originalFinding.GetName() + " (invalid checksum, probably a placeholder)",
-		Value:                   originalFinding.GetValue(),
-		ContainsValue:           originalFinding.GetContainsValue(),
-		IsCompleteFileImportant: originalFinding.GetIsCompleteFileImportant(),
-		Priority:                interfaces.FindingPriorityLow,
-	}
+	return nil
 }

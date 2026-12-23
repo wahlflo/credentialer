@@ -48,3 +48,14 @@ func Test_GrafanaCloudToken_negative(t *testing.T) {
 		require.Empty(t, GrafanaCloudToken().GetMatches("", []byte(content)), content)
 	}
 }
+
+func Test_GrafanaCloudToken_no_maximum_length(t *testing.T) {
+	token := "gl" + "c_" + strings.Repeat("eyJvIjoiMTIz", 50) + "="
+	require.Equal(t, []string{token}, GrafanaCloudToken().GetMatches("", []byte("GRAFANA_TOKEN="+token+"\n")))
+}
+
+func Test_GrafanaServiceAccountToken_documentation_example_format(t *testing.T) {
+	// same structure as the example in https://grafana.com/docs/grafana/latest/administration/service-accounts/
+	token := "gl" + "sa_" + "iNValIdinValiDinvalidinvalidinva" + "_5b582697"
+	require.Equal(t, []string{token}, GrafanaServiceAccountToken().GetMatches("", []byte("Authorization: Bearer "+token)))
+}

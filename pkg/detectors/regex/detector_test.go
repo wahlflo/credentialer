@@ -81,11 +81,11 @@ func corpus() string {
 		"AWS_ACCESS_KEY_ID=" + "AKIA" + "IOSFODNN7EXAMPLE",
 		`aws_secret = "` + strings.Repeat("wJalrXUtnFEMI/K7MDENG", 2)[:40] + `"`,
 		"access_token=" + "EAACEdEose0cBA" + "NTYM3rlcZAFmfpoXBtde2qTs8RlXlu18JoLANzBZBAr1kRiBhS4ukg9sPAdZAIQgZCzGaOAA3fKrcZBvpdFihFZ&lim",
-		"ghp_" + strings.Repeat("A1b2C3", 6),
-		"gho_" + strings.Repeat("A1b2C3", 6),
-		"ghu_" + strings.Repeat("A1b2C3", 6),
-		"ghs_" + strings.Repeat("A1b2C3", 6),
-		"ghr_" + strings.Repeat("A1b2C3", 6),
+		"ghp_" + strings.Repeat("A1b2C3", 5) + "1vFUtT", // valid checksum
+		"gho_" + strings.Repeat("A1b2C3", 5) + "1vFUtT", // valid checksum
+		"ghu_" + strings.Repeat("A1b2C3", 5) + "1vFUtT", // valid checksum
+		"ghs_" + strings.Repeat("A1b2C3", 5) + "1vFUtT", // valid checksum
+		"ghr_" + strings.Repeat("A1b2C3", 5) + "1vFUtT", // valid checksum
 		"glpat-" + "sTcw8wx5hh7LpUusAkVh",
 		"gljob-" + "sTcw8wx5hh7LpUusAkVh",
 		"AIza" + "SyAxGxV2ApArc3rtM3WgYk0_wEaQx_wdOOg",
@@ -144,6 +144,26 @@ func corpus() string {
 		"sb" + "p_" + strings.Repeat("0123456789abcdef", 4)[:40],
 		"dp" + ".pt." + strings.Repeat("aB3xY9Zq", 5),
 		"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c", // public example from jwt.io
+		"dp.st." + "dev." + strings.Repeat("aB3xY9Zq", 5),
+		"dp.said." + strings.Repeat("aB3xY9Zq", 5),
+		"gl" + "oas-" + strings.Repeat("aB3xY9Zq", 5),
+		"gl" + "jsrt-" + strings.Repeat("aB3xY9Zq", 5),
+		"gl" + "imt-" + strings.Repeat("aB3xY9Zq", 5),
+		"gl" + "agent-" + strings.Repeat("aB3xY9Zq", 5),
+		"gl" + "wt-" + strings.Repeat("aB3xY9Zq", 5),
+		"gl" + "ffct-" + strings.Repeat("aB3xY9Zq", 5),
+		"gl" + "hcat-" + strings.Repeat("aB3xY9Zq", 5),
+		"gl" + "rtr-" + strings.Repeat("aB3xY9Zq", 5),
+		"xoxe" + ".xoxb-1-" + strings.Repeat("aB3xY9Zq", 5),
+		"xw" + "fp-" + strings.Repeat("aB3xY9Zq", 5),
+		"hv" + "r." + strings.Repeat("aB3xY9Zq", 5),
+		"sntry" + "m_" + strings.Repeat("aB3xY9Zq", 5) + "+/=" + strings.Repeat("aB3xY9Zq", 5),
+		"sb_" + "secret_" + strings.Repeat("aB3xY9Zq", 5),
+		"ghs_" + "123456_" + "eyJhbGciOiJSUzI1NiJ9." + strings.Repeat("aB3xY9Zq", 5) + "." + strings.Repeat("aB3xY9Zq", 5),
+		"AGE-SECRET-KEY-" + "PQ-1XX76JRALNLXDMEW0CRK45QMCCH4X06SE84UN3VPM33W6HWDX0H3SK3ZQFR",
+		"hf_" + "oauth_" + strings.Repeat("aB3xY9Zq", 5),
+		"sk_" + "org_live_" + strings.Repeat("aB3xY9Zq", 5),
+		"https://discord.com/api/v10/webhooks/" + "223704706495545344/" + strings.Repeat("aB3xY9Zq", 5) + strings.Repeat("aB3xY9Zq", 5),
 	}
 	return strings.Join(lines, "\n") + "\n"
 }
@@ -259,4 +279,12 @@ func Test_detector_is_safe_for_concurrent_use(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+func Test_tokens_with_invalid_checksum_are_not_reported(t *testing.T) {
+	valid := "ghp_" + strings.Repeat("A1b2C3", 5) + "1vFUtT"
+	placeholder := "ghp_" + strings.Repeat("x", 36)
+	npmPlaceholder := "npm" + "_" + strings.Repeat("x", 36)
+	result := findings(NewRegexDetector(), valid+"\n"+placeholder+"\n"+npmPlaceholder+"\n")
+	require.Equal(t, []string{"GitHub - Personal Access Token | " + valid}, result)
 }

@@ -9,7 +9,7 @@ import (
 
 func DiscordWebhookUrl() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Discord - Webhook URL", interfaces.FindingPriorityHigh)
-	pattern.AddKeywords("/api/webhooks/")
-	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("https://(?:ptb\\.|canary\\.)?discord(?:app)?\\.com/api/webhooks/[0-9]{17,20}/[a-zA-Z0-9_-]{60,68}"), 0)
+	pattern.AddKeywords("discord.com/api/", "discordapp.com/api/")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("https://(?:ptb\\.|canary\\.)?discord(?:app)?\\.com/api/(?:v[0-9]+/)?webhooks/[0-9]{17,20}/[a-zA-Z0-9_-]{60,}"), 0)
 	return pattern
 }

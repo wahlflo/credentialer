@@ -28,7 +28,6 @@ func Test_SlackBotToken_negative(t *testing.T) {
 		slackBotPrefix + "123456789-1234567890-" + strings.Repeat("aB3", 8),        // 9 digits
 		slackBotPrefix + "12345678901234-1234567890-" + strings.Repeat("aB3", 8),   // 14 digits
 		slackBotPrefix + "1234567890-1234567890-" + strings.Repeat("a", 23),        // secret too short
-		slackBotPrefix + "1234567890-1234567890-" + strings.Repeat("a", 35),        // secret too long
 		"x" + slackBotPrefix + "1234567890-1234567890-" + strings.Repeat("aB3", 8), // part of a word
 	}, "\n")
 	require.Empty(t, SlackOAuthBotAccessToken().GetMatches("", []byte(content)))

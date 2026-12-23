@@ -17,6 +17,6 @@ func GrafanaServiceAccountToken() patterns.Pattern {
 func GrafanaCloudToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Grafana Cloud - API Token", interfaces.FindingPriorityHigh)
 	pattern.AddKeywords("glc_")
-	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("glc_[a-zA-Z0-9+/]{32,400}={0,2}"), 0)
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("glc_[a-zA-Z0-9+/]{32,}={0,2}"), 0)
 	return pattern
 }

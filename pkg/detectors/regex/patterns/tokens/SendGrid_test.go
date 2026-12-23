@@ -22,10 +22,16 @@ func Test_SendGridApiKey_positive(t *testing.T) {
 func Test_SendGridApiKey_negative(t *testing.T) {
 	for _, content := range []string{
 		"S" + "G." + strings.Repeat("a", 21) + "." + strings.Repeat("a", 43),
-		"S" + "G." + strings.Repeat("a", 22) + "." + strings.Repeat("a", 44),
 		"xS" + "G." + strings.Repeat("a", 22) + "." + strings.Repeat("a", 43),
 		"s" + "g." + strings.Repeat("a", 22) + "." + strings.Repeat("a", 43),
 	} {
 		require.Empty(t, SendGridApiKey().GetMatches("", []byte(content)), content)
 	}
+}
+
+func Test_SendGridApiKey_can_be_longer(t *testing.T) {
+	// "Twilio supports a key longer than 69 characters", see
+	// https://www.twilio.com/docs/sendgrid/ui/account-and-settings/api-keys
+	token := "S" + "G." + strings.Repeat("a", 22) + "." + strings.Repeat("a", 60)
+	require.Equal(t, []string{token}, SendGridApiKey().GetMatches("", []byte(token)))
 }
