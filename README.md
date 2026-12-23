@@ -74,6 +74,7 @@ any obvious false positives if necessary
     - MailChimp - Access Token
     - Mailgun - Access Token
     - npm - Access Token
+    - OpenAI - API Key
     - PyPi - Authentication Token
     - Slack - OAuth v2 Bot Access Token
     - Slack - OAuth v2 User Access Token
