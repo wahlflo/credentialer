@@ -60,6 +60,7 @@ any obvious false positives if necessary
     - Amazon Marketing Services - Authentication Token
     - Anthropic - Admin API Key
     - Anthropic - API Key
+    - Atlassian - API Token
     - AWS - Access Key ID
     - AWS - Secret Key
     - Azure - Entra ID (Azure AD) Client Secret
