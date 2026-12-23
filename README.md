@@ -98,6 +98,7 @@ any obvious false positives if necessary
     - New Relic - User API Key
     - npm - Access Token
     - OpenAI - API Key
+    - PlanetScale - Token
     - Postman - API Key
     - PyPi - Authentication Token
     - SendGrid - API Key

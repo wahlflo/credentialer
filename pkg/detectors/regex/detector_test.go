@@ -140,6 +140,7 @@ func corpus() string {
 		"https://contoso.webhook.office.com/" + "webhookb2/" + "0a1b2c3d-0a1b-0a1b-0a1b-0a1b2c3d4e5f" + "@" + "0a1b2c3d-0a1b-0a1b-0a1b-0a1b2c3d4e5f" + "/IncomingWebhook/" + strings.Repeat("0123456789abcdef", 2) + "/" + "0a1b2c3d-0a1b-0a1b-0a1b-0a1b2c3d4e5f",
 		"sq" + "0atp-" + strings.Repeat("aB3_-z9", 3) + "Q",
 		"sq" + "0csp-" + strings.Repeat("aB3_-z9", 6) + "Q",
+		"ps" + "cale_tkn_" + strings.Repeat("aB3_.-x9", 4),
 	}
 	return strings.Join(lines, "\n") + "\n"
 }
