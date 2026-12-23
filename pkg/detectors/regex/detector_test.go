@@ -136,6 +136,7 @@ func corpus() string {
 		"NR" + "AK-" + strings.Repeat("A1B2C3Z9", 3) + "XY7",
 		"sn" + "trys_" + strings.Repeat("eyJpYXQiOjE2+/=_", 5),
 		"sn" + "tryu_" + strings.Repeat("0123456789abcdef", 4),
+		"https://discord.com/api/" + "webhooks/" + "123456789012345678/" + strings.Repeat("aB3_-x", 11),
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

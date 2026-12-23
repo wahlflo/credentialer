@@ -66,6 +66,7 @@ any obvious false positives if necessary
     - Azure - Entra ID (Azure AD) Client Secret
     - Azure - Storage Account Key
     - DigitalOcean - Access Token
+    - Discord - Webhook URL
     - Docker Hub - Access Token
     - Facebook - Access Token
     - GitHub - Fine-grained Personal Access Token
