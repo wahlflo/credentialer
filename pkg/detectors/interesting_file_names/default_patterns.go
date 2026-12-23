@@ -106,5 +106,33 @@ func loadDefaultPatterns() []Pattern {
 		priority:     interfaces.FindingPriorityMedium,
 	})
 
+	patterns = append(patterns, &pattern{
+		regexPattern:  regexp.MustCompile("(^|/)\\.aws/credentials$"),
+		fileType:      "AWS credentials file",
+		priority:      interfaces.FindingPriorityHigh,
+		matchFullPath: true,
+	})
+
+	patterns = append(patterns, &pattern{
+		regexPattern:  regexp.MustCompile("(^|/)\\.docker/config\\.json$"),
+		fileType:      "Docker client configuration which may contain registry credentials",
+		priority:      interfaces.FindingPriorityHigh,
+		matchFullPath: true,
+	})
+
+	patterns = append(patterns, &pattern{
+		regexPattern:  regexp.MustCompile("(^|/)\\.kube/config$"),
+		fileType:      "Kubernetes client configuration (kubeconfig) with cluster credentials",
+		priority:      interfaces.FindingPriorityHigh,
+		matchFullPath: true,
+	})
+
+	patterns = append(patterns, &pattern{
+		regexPattern:  regexp.MustCompile("(^|/)gcloud/(application_default_credentials\\.json|credentials\\.db|access_tokens\\.db)$"),
+		fileType:      "Google Cloud SDK credentials",
+		priority:      interfaces.FindingPriorityHigh,
+		matchFullPath: true,
+	})
+
 	return patterns
 }
