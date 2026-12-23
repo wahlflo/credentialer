@@ -80,6 +80,7 @@ any obvious false positives if necessary
     - Stripe - API Key
     - Telegram - Bot Authentication Token
     - Twilio - API Key
+  - Checksum validation: classic GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`) contain a CRC32 checksum. Tokens with an invalid checksum (e.g. placeholders in documentation) are reported with priority `low`.
 
 ### Something missing?
 Do you miss a detector for something, feel free to create a GitHub issue.
