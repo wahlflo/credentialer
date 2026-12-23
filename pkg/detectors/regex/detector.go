@@ -59,6 +59,7 @@ var BasicPattern = []patterns.Pattern{
 	tokens.StripeApiKey(),
 	tokens.TelegramBotToken(),
 	tokens.TwilioAccessToken(),
+	tokens.HuggingFaceAccessToken(),
 	tokens.DockerHubAccessToken(),
 	tokens.TerraformCloudApiToken(),
 	tokens.HashiCorpVaultServiceToken(),

@@ -84,6 +84,7 @@ any obvious false positives if necessary
     - Google Cloud - OAuth Client Secret
     - HashiCorp Vault - Batch Token
     - HashiCorp Vault - Service Token
+    - Hugging Face - Access Token
     - MailChimp - Access Token
     - Mailgun - Access Token
     - npm - Access Token
