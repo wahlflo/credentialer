@@ -68,6 +68,7 @@ any obvious false positives if necessary
     - DigitalOcean - Access Token
     - Discord - Webhook URL
     - Docker Hub - Access Token
+    - Doppler - Token
     - Facebook - Access Token
     - GitHub - Fine-grained Personal Access Token
     - GitHub - Personal Access Token

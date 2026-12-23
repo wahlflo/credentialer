@@ -142,6 +142,7 @@ func corpus() string {
 		"sq" + "0csp-" + strings.Repeat("aB3_-z9", 6) + "Q",
 		"ps" + "cale_tkn_" + strings.Repeat("aB3_.-x9", 4),
 		"sb" + "p_" + strings.Repeat("0123456789abcdef", 4)[:40],
+		"dp" + ".pt." + strings.Repeat("aB3xY9Zq", 5),
 	}
 	return strings.Join(lines, "\n") + "\n"
 }
