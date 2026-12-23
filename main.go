@@ -68,7 +68,7 @@ func (o *appOptions) parse() error {
 	flag.BoolVar(&o.debug, "debug", false, "displays debug information")
 	flag.StringVar(&o.ignoredExtensions, "ignore-ext", "", "comma separated list of file extensions which are not scanned, e.g. \".exe,.dll,.zip\"")
 	defaultArchiveOptions := archives.DefaultOptions()
-	flag.BoolVar(&o.inspectArchives, "inspect-archives", false, "scan the content of archives (zip, 7z, tar, gz, bz2, xz), password protected archives are skipped")
+	flag.BoolVar(&o.inspectArchives, "inspect-archives", false, "scan the content of archives (zip, 7z, tar, gz, bz2, xz) and packages (deb, rpm, apk, cpio), password protected archives are skipped")
 	flag.IntVar(&o.archiveMaxDepth, "archive-max-depth", defaultArchiveOptions.MaxDepth, "maximum nesting depth of archives within archives, requires -inspect-archives")
 	flag.Int64Var(&o.archiveMaxEntrySizeInMB, "archive-max-entry-size", defaultArchiveOptions.MaxEntrySize/bytesPerMegabyte, "maximum decompressed size in MB of a single file within an archive, larger files are skipped, requires -inspect-archives")
 	flag.Int64Var(&o.archiveMaxTotalSizeInMB, "archive-max-total-size", defaultArchiveOptions.MaxTotalSize/bytesPerMegabyte, "maximum decompressed size in MB which is read from one archive, protects against archive bombs, requires -inspect-archives")

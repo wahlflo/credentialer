@@ -11,7 +11,7 @@ hardcoded credentials etc.
 
 The output format of the tool can be set to ``json`` or ``csv`` which allows easy post-processing.
 Also, the tool allows to resume paused scans. 
-Optionally, the content of archives (zip, 7z, tar, gz, xz, ...) is scanned as well, without extracting them to disk.
+Optionally, the content of archives (zip, 7z, tar, gz, xz, ...) and packages (deb, rpm, apk) is scanned as well, without extracting them to disk.
 
 As it is hard to distinguish between real passwords and nonsense and placeholders 
 the tool is implemented in such a way that it rather generates a false positive 
@@ -221,7 +221,7 @@ Usage of credentialer.bin:
   -ignore-ext string
         comma separated list of file extensions which are not scanned, e.g. ".exe,.dll,.zip"
   -inspect-archives
-        scan the content of archives (zip, 7z, tar, gz, bz2, xz), password protected archives are skipped
+        scan the content of archives (zip, 7z, tar, gz, bz2, xz) and packages (deb, rpm, apk, cpio), password protected archives are skipped
   -llm string
         which large language model should be used for fine tuning, possible options: [none, ollama], default is none (default "none")
   -min-confidence string
@@ -260,9 +260,14 @@ credentialer.exe -i repo -inspect-archives
 - Supported formats: ``zip`` (including ``jar``, ``war``, ``apk``, ``docx``, ``xlsx``, ...), ``7z``, ``tar``
   and the compressed formats ``gz``, ``bz2`` and ``xz`` (e.g. ``.tar.gz``, ``.tgz``, ``.tar.xz`` or a single ``config.yml.gz``).
   Archives are recognized by their file header, not by their file extension.
+- Supported software packages: ``.deb`` / ``ar`` archives (also ``.udeb``, ``.ipk``, static libraries ``.a``),
+  ``.rpm`` (cpio payload with gzip, bzip2, xz or lzma compression), ``cpio`` archives in the newc format (e.g. initramfs images),
+  Android ``.apk`` (zip) and Alpine ``.apk`` (concatenated gzip compressed tar streams).
+  Entries are reported like ``package.deb!/data.tar.xz!/etc/app/config`` or ``package.rpm!/etc/app/config``.
+  Packages with ``zstd`` compression (e.g. current Fedora/RHEL rpms, Ubuntu debs) are logged to the ``-failed-log``.
 - Supported compression methods: zip: Store, Deflate, BZip2, LZMA; 7z: Copy, LZMA, LZMA2, Deflate, BZip2 and the x86 BCJ filter.
-  Archives in other formats (``rar``, ``zst``) or with other methods (e.g. PPMd, BCJ2, Deflate64) are logged to the ``-failed-log``.
-- No external dependencies: besides the Go standard library, LZMA/LZMA2 (7z, xz) is implemented in ``pkg/archives``.
+  Archives in other formats (``rar``, ``zst``, old ``cpio`` formats) or with other methods (e.g. PPMd, BCJ2, Deflate64) are logged to the ``-failed-log``.
+- No external dependencies: besides the Go standard library, LZMA/LZMA2 (7z, xz), ar, cpio and rpm are implemented in ``pkg/archives``.
 - Archives are **not extracted to disk**: their entries are decompressed one after another in memory, scanned and discarded.
 - Archives within archives are scanned recursively up to ``-archive-max-depth`` levels (default 5).
 - Findings within archives are reported with the path of the archive and the path within the archive separated by ``!/``,

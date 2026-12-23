@@ -1,6 +1,7 @@
-// Package archives allows scanning the content of archives (zip, 7z, tar, gzip, bzip2, xz)
-// without extracting them to disk. Only the standard library is used, LZMA/LZMA2 (7z, xz) is
-// implemented in this package. RAR and zstd are recognized, but reported as not supported.
+// Package archives allows scanning the content of archives (zip, 7z, tar, gzip, bzip2, xz) and
+// packages (deb/ar, rpm, cpio, Android and Alpine apk) without extracting them to disk. Only the
+// standard library is used, LZMA/LZMA2 (7z, xz), ar, cpio and the rpm container are implemented in
+// this package. RAR and zstd are recognized, but reported as not supported.
 // Entries are streamed one by one into memory, scanned and dropped
 // again, so at most one entry per nesting level is held in memory at the same time.
 package archives
@@ -34,7 +35,7 @@ var (
 	ErrTotalSizeExceeded = errors.New("archive exceeds the maximum total decompressed size")
 	// ErrMaxDepthReached is reported for nested archives which exceed Options.MaxDepth.
 	ErrMaxDepthReached = errors.New("maximum nesting depth of archives reached")
-	// ErrUnsupportedFormat is reported for archive formats or compression methods which are not supported (e.g. RAR, zstd, PPMd).
+	// ErrUnsupportedFormat is reported for archive formats or compression methods which are not supported (e.g. RAR, zstd, PPMd, cpio odc).
 	ErrUnsupportedFormat = errors.New("archive format or compression method is not supported")
 	// ErrMalformedArchive is reported when an archive library panics on malformed input.
 	ErrMalformedArchive = errors.New("malformed archive")
@@ -122,10 +123,16 @@ func (w *walker) inspect(filepath string, filename string, content []byte, depth
 		w.walkZip(filepath, content, depth)
 	case archiveType7z:
 		w.walk7z(filepath, content, depth)
-	case archiveTypeRar, archiveTypeZstd:
+	case archiveTypeRar, archiveTypeZstd, archiveTypeCpioOdc:
 		w.skip(filepath, ErrUnsupportedFormat)
 	case archiveTypeTar:
-		w.walkTar(filepath, bytes.NewReader(content), depth)
+		w.walkTar(filepath, bufio.NewReader(bytes.NewReader(content)), depth)
+	case archiveTypeAr:
+		w.walkAr(filepath, content, depth)
+	case archiveTypeRpm:
+		w.walkRpm(filepath, content, depth)
+	case archiveTypeCpio:
+		w.walkCpio(filepath, bytes.NewReader(content), depth)
 	case archiveTypeGzip, archiveTypeBzip2, archiveTypeXz:
 		w.walkCompressedStream(filepath, filename, archiveType, content, depth)
 	}
@@ -145,24 +152,64 @@ func (w *walker) isIgnored(filename string) bool {
 // processEntry reads the entry, passes it to onEntry and inspects it recursively if it is an archive itself.
 // Returns the error if the entry could not be read (it is already reported via onSkipped).
 func (w *walker) processEntry(parentPath string, entryName string, reader io.Reader, declaredSize int64, depth int) error {
-	entryPath := parentPath + PathSeparator + entryName
-	filename := path.Base(strings.ReplaceAll(entryName, "\\", "/"))
+	entryPath, filename := entryPathAndName(parentPath, entryName)
 	if w.isIgnored(filename) {
 		return nil
 	}
 
 	content, err := w.readEntry(reader, declaredSize)
 	if err != nil {
-		w.skip(entryPath, err)
-		if errors.Is(err, ErrTotalSizeExceeded) {
-			w.aborted = true
-		}
+		w.skipEntry(entryPath, err)
 		return err
 	}
 
 	w.onEntry(&entryFile{filename: filename, filepath: entryPath, content: content})
 	w.inspect(entryPath, filename, content, depth+1)
 	return nil
+}
+
+// processStoredEntry is like processEntry for uncompressed entries whose content is already in memory
+// (e.g. members of ar archives), the content is passed on without copying it.
+func (w *walker) processStoredEntry(parentPath string, entryName string, content []byte, depth int) error {
+	entryPath, filename := entryPathAndName(parentPath, entryName)
+	if w.isIgnored(filename) {
+		return nil
+	}
+
+	limit, limitErr := w.entryLimit()
+	if int64(len(content)) > limit {
+		w.skipEntry(entryPath, limitErr)
+		return limitErr
+	}
+	w.totalRead += int64(len(content))
+
+	w.onEntry(&entryFile{filename: filename, filepath: entryPath, content: content})
+	w.inspect(entryPath, filename, content, depth+1)
+	return nil
+}
+
+func (w *walker) skipEntry(entryPath string, err error) {
+	w.skip(entryPath, err)
+	if errors.Is(err, ErrTotalSizeExceeded) {
+		w.aborted = true
+	}
+}
+
+// entryPathAndName returns the path of the entry ("archive!/entry") and its file name. A leading "./",
+// as used in tar archives of packages (deb, rpm), is removed: "package.deb!/data.tar.xz!/etc/app/config".
+func entryPathAndName(parentPath string, entryName string) (string, string) {
+	for strings.HasPrefix(entryName, "./") {
+		entryName = entryName[2:]
+	}
+	return parentPath + PathSeparator + entryName, path.Base(strings.ReplaceAll(entryName, "\\", "/"))
+}
+
+// entryLimit returns the maximum size of the next entry and the error to report if it is exceeded.
+func (w *walker) entryLimit() (int64, error) {
+	if remaining := w.options.MaxTotalSize - w.totalRead; remaining < w.options.MaxEntrySize {
+		return remaining, ErrTotalSizeExceeded
+	}
+	return w.options.MaxEntrySize, ErrEntryTooLarge
 }
 
 // discard skips the rest of the reader, the skipped bytes count towards Options.MaxTotalSize
@@ -185,12 +232,7 @@ func (w *walker) discard(reader io.Reader) error {
 // declaredSize is the size stated in the archive header or -1 if unknown; it is only a hint,
 // since it can not be trusted.
 func (w *walker) readEntry(reader io.Reader, declaredSize int64) ([]byte, error) {
-	limit := w.options.MaxEntrySize
-	limitErr := ErrEntryTooLarge
-	if remaining := w.options.MaxTotalSize - w.totalRead; remaining < limit {
-		limit = remaining
-		limitErr = ErrTotalSizeExceeded
-	}
+	limit, limitErr := w.entryLimit()
 	if declaredSize > limit {
 		return nil, limitErr
 	}
@@ -299,11 +341,17 @@ func openZipEntry(file *zip.File) (io.ReadCloser, error) {
 	return nil, ErrUnsupportedFormat
 }
 
-func (w *walker) walkTar(archivePath string, stream io.Reader, depth int) {
+// walkTar walks a tar archive. Concatenated tar archives (e.g. Alpine .apk packages, "cat a.tar b.tar")
+// are walked completely, like "tar --ignore-zeros" does.
+func (w *walker) walkTar(archivePath string, stream *bufio.Reader, depth int) {
 	reader := tar.NewReader(stream)
 	for !w.aborted {
 		header, err := reader.Next()
 		if err == io.EOF {
+			if w.skipToNextTar(archivePath, stream) {
+				reader = tar.NewReader(stream)
+				continue
+			}
 			return
 		}
 		if err != nil && !errors.Is(err, tar.ErrInsecurePath) {
@@ -318,6 +366,38 @@ func (w *walker) walkTar(archivePath string, stream io.Reader, depth int) {
 			return
 		}
 	}
+}
+
+// skipToNextTar skips the zero blocks after the end of a tar archive and reports whether another
+// tar archive follows. The skipped zero blocks count towards Options.MaxTotalSize.
+func (w *walker) skipToNextTar(archivePath string, stream *bufio.Reader) bool {
+	for {
+		block, _ := stream.Peek(tarBlockSize)
+		if len(block) < tarBlockSize {
+			return false
+		}
+		if !isZeroBlock(block) {
+			return isTar(block)
+		}
+		if w.totalRead+tarBlockSize > w.options.MaxTotalSize {
+			w.skip(archivePath, ErrTotalSizeExceeded)
+			w.aborted = true
+			return false
+		}
+		w.totalRead += tarBlockSize
+		_, _ = stream.Discard(tarBlockSize)
+	}
+}
+
+const tarBlockSize = 512
+
+func isZeroBlock(block []byte) bool {
+	for _, b := range block {
+		if b != 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // walkCompressedStream handles single stream compression formats (gzip, bzip2, xz).
@@ -335,6 +415,11 @@ func (w *walker) walkCompressedStream(archivePath string, filename string, archi
 	header, _ := buffered.Peek(tarMagicOffset + len(tarMagic))
 	if isTar(header) {
 		w.walkTar(archivePath, buffered, depth)
+		return
+	}
+	// e.g. initramfs images (cpio.gz)
+	if isCpio(header) {
+		w.walkCpio(archivePath, buffered, depth)
 		return
 	}
 	_ = w.processEntry(archivePath, stripCompressionExtension(filename), buffered, -1, depth)
