@@ -88,7 +88,7 @@ any obvious false positives if necessary
     - Slack - OAuth v2 User Access Token
     - Slack - OAuth v2 Configuration Token
     - Slack - OAuth v2 Refresh Token
-    - Slack - Webhook Token
+    - Slack - Webhook URL
     - Stripe - API Key
     - Telegram - Bot Authentication Token
     - Twilio - API Key

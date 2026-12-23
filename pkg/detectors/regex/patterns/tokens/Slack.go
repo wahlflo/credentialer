@@ -34,10 +34,12 @@ func SlackOAuthRefreshToken() patterns.Pattern {
 	return pattern
 }
 
+// SlackWebhookToken detects Slack webhook URLs (incoming webhooks and workflow triggers).
+// The complete URL is matched, as the path segments alone are too unspecific.
 func SlackWebhookToken() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern("Slack - Webhook Token", interfaces.FindingPriorityHigh)
-	pattern.AddKeywords("/b")
-	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("T[a-zA-Z0-9_]{8}/B[a-zA-Z0-9_]{8}/[a-zA-Z0-9_]{24}"), 0)
+	pattern := patterns.NewSimpleRegexPattern("Slack - Webhook URL", interfaces.FindingPriorityHigh)
+	pattern.AddKeywords("hooks.slack.com/")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("https://hooks\\.slack\\.com/(?:services|workflows|triggers)/T[A-Z0-9]+/[A-Za-z0-9]+/[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*"), 0)
 	return pattern
 }
 

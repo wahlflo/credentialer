@@ -69,3 +69,34 @@ func Test_SlackAppLevelToken_negative(t *testing.T) {
 		require.Empty(t, SlackAppLevelToken().GetMatches("", []byte(content)), content)
 	}
 }
+
+func Test_SlackWebhookUrl_positive(t *testing.T) {
+	host := "https://hooks." + "slack.com/"
+	for _, url := range []string{
+		host + "services/T00000000/B00000000/" + strings.Repeat("X", 24),
+		host + "services/T0123ABCDEF/B0123ABCDEFG/" + strings.Repeat("aB3", 8), // longer IDs
+		host + "workflows/T0123ABCD/A0123ABCD/123456789012345678/" + strings.Repeat("aB3", 8),
+		host + "triggers/T0123ABCD/1234567890123/" + strings.Repeat("0123456789abcdef", 2),
+	} {
+		for _, content := range []string{url, "url = \"" + url + "\"\n", "curl -X POST " + url + " -d '{}'"} {
+			require.Equal(t, []string{url}, SlackWebhookToken().GetMatches("", []byte(content)), content)
+		}
+	}
+}
+
+func Test_SlackWebhookUrl_negative(t *testing.T) {
+	host := "https://hooks." + "slack.com/"
+	for _, content := range []string{
+		host + "services/",
+		host + "services/T00000000/B00000000",
+		host + "other/T00000000/B00000000/" + strings.Repeat("X", 24),
+		"https://example.com/services/T00000000/B00000000/" + strings.Repeat("X", 24),
+		host + "services/t00000000/B00000000/" + strings.Repeat("X", 24),
+	} {
+		require.Empty(t, SlackWebhookToken().GetMatches("", []byte(content)), content)
+	}
+}
+
+func Test_SlackWebhookUrl_name(t *testing.T) {
+	require.Equal(t, "Slack - Webhook URL", SlackWebhookToken().GetPatternName())
+}
