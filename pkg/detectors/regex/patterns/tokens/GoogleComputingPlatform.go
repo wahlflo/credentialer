@@ -19,3 +19,12 @@ func GoogleOAuthClientSecret() patterns.Pattern {
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("GOCSPX-[a-zA-Z0-9_-]{28}"), 0)
 	return pattern
 }
+
+// GoogleOAuthAccessToken detects tokens of the format `ya29\.[a-zA-Z0-9_-]{30,}`.
+// OAuth access tokens are short-lived (usually one hour), therefore the severity is medium.
+func GoogleOAuthAccessToken() patterns.Pattern {
+	pattern := patterns.NewSimpleRegexPattern("Google - OAuth Access Token", interfaces.FindingSeverityMedium, interfaces.FindingConfidenceHigh)
+	pattern.AddKeywords("ya29.")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile(`ya29\.[a-zA-Z0-9_-]{30,}`), 0)
+	return pattern
+}

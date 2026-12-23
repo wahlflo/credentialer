@@ -30,3 +30,22 @@ func Test_HuggingFaceAccessToken_negative(t *testing.T) {
 		require.Empty(t, HuggingFaceAccessToken().GetMatches("", []byte(content)), content)
 	}
 }
+
+func Test_HuggingFaceOrganizationApiToken_positive(t *testing.T) {
+	for _, token := range []string{
+		"api" + "_org_" + strings.Repeat("aB3xY9Zq", 4) + "Lm",
+	} {
+		requireTokenMatches(t, HuggingFaceOrganizationApiToken(), token)
+	}
+}
+
+func Test_HuggingFaceOrganizationApiToken_negative(t *testing.T) {
+	for _, content := range []string{
+		"api" + "_org_" + strings.Repeat("aB3xY9Zq", 4) + "L",
+		"api" + "_org_" + strings.Repeat("aB3xY9Zq", 4) + "LmN",
+		"x" + "api" + "_org_" + strings.Repeat("aB3xY9Zq", 4) + "Lm",
+		"api_org_name",
+	} {
+		require.Empty(t, HuggingFaceOrganizationApiToken().GetMatches("", []byte(content)), content)
+	}
+}

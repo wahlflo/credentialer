@@ -47,3 +47,22 @@ func Test_SquareOAuthSecret_negative(t *testing.T) {
 		require.Empty(t, SquareOAuthSecret().GetMatches("", []byte(content)), content)
 	}
 }
+
+func Test_SquareApplicationId_positive(t *testing.T) {
+	for _, token := range []string{
+		"sq" + "0idp-" + strings.Repeat("aB3_-xY9", 2) + "aB3x9Q",
+		"sq" + "0idb-" + strings.Repeat("aB3_-xY9", 2) + "aB3x9Q",
+	} {
+		requireTokenMatches(t, SquareApplicationId(), token)
+	}
+}
+
+func Test_SquareApplicationId_negative(t *testing.T) {
+	for _, content := range []string{
+		"sq0idp-short",
+		"x" + "sq" + "0idp-" + strings.Repeat("aB3_-xY9", 2) + "aB3x9Q",
+		"sq" + "0idp-" + strings.Repeat("aB3xY9Zq", 6),
+	} {
+		require.Empty(t, SquareApplicationId().GetMatches("", []byte(content)), content)
+	}
+}

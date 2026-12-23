@@ -63,20 +63,33 @@ any obvious false positives if necessary
   - Public Keys
     - which are itself not a security issue but good information together with leaked private keys
   - Detections of hardcoded Tokens:
+    - Adafruit IO - API Key
     - age - Encryption Secret Key
+    - Alibaba Cloud - AccessKey ID
     - Amazon Marketing Services - Authentication Token
     - Anthropic - Admin API Key
     - Anthropic - API Key
     - Atlassian - API Token
     - AWS - Access Key ID
     - AWS - Secret Key
+    - Azure - Container Registry Password
     - Azure - Entra ID (Azure AD) Client Secret
     - Azure - Storage Account Key
+    - Bitbucket - App Password
+    - Bitbucket Data Center - HTTP Access Token
+    - Buildkite - API Access Token
+    - CircleCI - Personal API Token
+    - Cloudflare - Global API Key
+    - Contentful - Personal Access Token
     - DigitalOcean - Access Token
     - Discord - Webhook URL
     - Docker Hub - Access Token
     - Doppler - Token
     - Facebook - Access Token
+    - Figma - Personal Access Token
+    - Flutterwave - Secret Key
+    - Fly.io - Access Token
+    - GitBook - API Token
     - GitHub - Fine-grained Personal Access Token
     - GitHub - Personal Access Token
     - GitHub - OAuth Access Token
@@ -99,24 +112,43 @@ any obvious false positives if necessary
     - GitLab - Workspace Token
     - GitLab - Feature Flags Client Token
     - GitLab - Health Check Access Token
+    - Google - OAuth Access Token
     - Google Cloud - API Key
     - Google Cloud - OAuth Client Secret
     - Grafana - Service Account Token
     - Grafana Cloud - API Token
+    - Groq - API Key
     - HashiCorp Vault - Batch Token
     - HashiCorp Vault - Recovery Token
     - HashiCorp Vault - Service Token
+    - Heroku - API Key
     - Hugging Face - Access Token
+    - Hugging Face - Organization API Token
+    - Kong Konnect - Access Token
+    - Langfuse - Public Key
+    - Langfuse - Secret Key
     - Linear - API Key
+    - Loops - API Key
     - MailChimp - Access Token
     - Mailgun - Access Token
     - Microsoft Teams - Incoming Webhook URL
     - New Relic - User API Key
     - npm - Access Token
+    - NVIDIA - API Key
     - OpenAI - API Key
+    - OpenRouter - API Key
+    - Pinecone - API Key
     - PlanetScale - Token
+    - PostHog - Personal API Key
     - Postman - API Key
+    - Prefect - API Key
+    - Pulumi - Access Token
     - PyPi - Authentication Token
+    - Razorpay - Live Key ID
+    - ReadMe - API Key
+    - Replicate - API Token
+    - Rootly - API Key
+    - Salesforce - Connected App Consumer Key
     - SendGrid - API Key
     - Sentry - Organization Auth Token
     - Sentry - User Auth Token
@@ -130,16 +162,25 @@ any obvious false positives if necessary
     - Slack - Webhook URL
     - Slack - Rotating Bot / App-Level Token
     - Slack - Workflow Token
+    - SonarCloud - Token
+    - Sourcegraph - Access Token
+    - Sourcegraph - Cody Gateway Key
     - Square - Access Token
+    - Square - Application ID
     - Square - OAuth Secret
     - Stripe - API Key
     - Stripe - Restricted API Key
     - Stripe - Webhook Signing Secret
     - Supabase - Access Token
     - Supabase - Secret API Key
+    - Tailscale - API / Auth Key
     - Telegram - Bot Authentication Token
     - Terraform Cloud / HCP Terraform - API Token
     - Twilio - API Key
+    - Typeform - Personal Access Token
+    - Weights & Biases - API Key
+    - xAI - API Key
+    - Zapier - Webhook URL
   - JSON Web Tokens (JWT): reported with severity `low`, issuer and expiration date are added to the finding name
   - Checksum validation: classic GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`) and npm tokens (`npm_`) contain a CRC32 checksum. Tokens with an invalid checksum (e.g. placeholders in documentation) are not reported.
 
