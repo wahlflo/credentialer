@@ -117,6 +117,8 @@ func corpus() string {
 		"AccountName=" + "mystorage01;" + "AccountKey=" + strings.Repeat("aB3+/x", 14) + "Qz" + "==",
 		"abc" + "8Q~" + strings.Repeat("xY9_~.-z", 4) + "Ab",
 		"GOC" + "SPX-" + strings.Repeat("aB3_-z9", 4),
+		"hv" + "s." + strings.Repeat("aB3_-z", 4),
+		"hv" + "b." + strings.Repeat("aB3_-z", 20),
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

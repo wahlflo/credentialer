@@ -81,6 +81,8 @@ any obvious false positives if necessary
     - GitLab - SCIM OAuth Token
     - Google Cloud - API Key
     - Google Cloud - OAuth Client Secret
+    - HashiCorp Vault - Batch Token
+    - HashiCorp Vault - Service Token
     - MailChimp - Access Token
     - Mailgun - Access Token
     - npm - Access Token

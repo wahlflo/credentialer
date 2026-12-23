@@ -59,6 +59,8 @@ var BasicPattern = []patterns.Pattern{
 	tokens.StripeApiKey(),
 	tokens.TelegramBotToken(),
 	tokens.TwilioAccessToken(),
+	tokens.HashiCorpVaultServiceToken(),
+	tokens.HashiCorpVaultBatchToken(),
 	tokens.GoogleOAuthClientSecret(),
 	tokens.AzureEntraIdClientSecret(),
 	tokens.AzureStorageAccountKey(),
