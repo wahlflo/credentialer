@@ -10,7 +10,8 @@ import (
 
 func AwsAccessKeyId() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("AWS - Access Key ID", interfaces.FindingPriorityHigh)
-	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(A[SK]IA[a-zA-Z0-9]{16})(\\W|$)"), 2)
+	pattern.AddKeywords("akia", "asia")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("A[SK]IA[a-zA-Z0-9]{16}"), 0)
 	return pattern
 }
 

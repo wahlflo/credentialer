@@ -8,6 +8,7 @@ import (
 
 func Sha512() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Password Hash: SHA512", interfaces.FindingPriorityMedium)
+	pattern.AddKeywords("$6$")
 	pattern.AddRegexPattern(regexp.MustCompile("(?m)(^|:|;)(\\$6\\$([./A-Za-z0-9]){1,16}\\$[./A-Za-z0-9]{86})($|:|;)"), 2)
 	return pattern
 }

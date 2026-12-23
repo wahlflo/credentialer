@@ -57,22 +57,107 @@ var BasicPattern = []patterns.Pattern{
 	tokens.StripeApiKey(),
 	tokens.TelegramBotToken(),
 	tokens.TwilioAccessToken(),
+	tokens.JsonWebToken(),
+	tokens.DopplerToken(),
+	tokens.SupabaseAccessToken(),
+	tokens.PlanetScaleToken(),
+	tokens.SquareAccessToken(),
+	tokens.SquareOAuthSecret(),
+	tokens.MicrosoftTeamsWebhookUrl(),
+	tokens.DiscordWebhookUrl(),
+	tokens.SentryOrganizationToken(),
+	tokens.SentryUserToken(),
+	tokens.NewRelicUserApiKey(),
+	tokens.LinearApiKey(),
+	tokens.PostmanApiKey(),
+	tokens.GrafanaServiceAccountToken(),
+	tokens.GrafanaCloudToken(),
+	tokens.AtlassianApiToken(),
+	tokens.DigitalOceanToken(),
+	tokens.ShopifyAccessToken(),
+	tokens.AgeSecretKey(),
+	tokens.StripeRestrictedApiKey(),
+	tokens.StripeWebhookSigningSecret(),
+	tokens.SendGridApiKey(),
+	tokens.HuggingFaceAccessToken(),
+	tokens.DockerHubAccessToken(),
+	tokens.TerraformCloudApiToken(),
+	tokens.HashiCorpVaultServiceToken(),
+	tokens.HashiCorpVaultBatchToken(),
+	tokens.GoogleOAuthClientSecret(),
+	tokens.AzureEntraIdClientSecret(),
+	tokens.AzureStorageAccountKey(),
+	tokens.SlackAppLevelToken(),
+	tokens.GitLabRunnerAuthenticationToken(),
+	tokens.GitLabRunnerRegistrationToken(),
+	tokens.GitLabDeployToken(),
+	tokens.GitLabFeedToken(),
+	tokens.GitLabScimOAuthToken(),
+	tokens.GitLabPipelineTriggerToken(),
+	tokens.GitLabCiBuildToken(),
+	tokens.OpenAiProjectApiKey(),
+	tokens.OpenAiLegacyApiKey(),
+	tokens.AnthropicApiKey(),
+	tokens.AnthropicAdminApiKey(),
+	tokens.NpmAccessToken(),
+	tokens.GitHubFineGrainedPersonalAccessToken(),
 }
 
 type Detector struct {
-	patterns []patterns.Pattern
+	patterns []*patternWithKeywords
 	llm      interfaces.LlmConnector
+
+	// keyword prefilter: all keywords of all patterns, found with a single pass over the file
+	keywords       [][]byte
+	keywordIds     map[string]int
+	keywordMatcher *keywordMatcher
+}
+
+// patternWithKeywords links a pattern to the ids of its keywords in the keyword matcher
+type patternWithKeywords struct {
+	pattern    patterns.Pattern
+	keywordIds []int
 }
 
 func NewRegexDetector() *Detector {
-	return &Detector{
-		patterns: BasicPattern,
-		llm:      nil,
+	detector := &Detector{
+		patterns:   make([]*patternWithKeywords, 0, len(BasicPattern)),
+		keywordIds: make(map[string]int),
 	}
+	for _, pattern := range BasicPattern {
+		detector.addPattern(pattern)
+	}
+	detector.keywordMatcher = newKeywordMatcher(detector.keywords)
+	return detector
 }
 
+// AddPattern adds a pattern to the detector. It must not be called while files are scanned.
 func (detector *Detector) AddPattern(pattern patterns.Pattern) {
-	detector.patterns = append(detector.patterns, pattern)
+	detector.addPattern(pattern)
+	detector.keywordMatcher = newKeywordMatcher(detector.keywords)
+}
+
+func (detector *Detector) addPattern(pattern patterns.Pattern) {
+	if detector.keywordIds == nil {
+		detector.keywordIds = make(map[string]int)
+	}
+	entry := &patternWithKeywords{pattern: pattern}
+	if keywordPattern, ok := pattern.(patterns.KeywordPattern); ok {
+		for _, keyword := range keywordPattern.GetKeywords() {
+			lowered := lowerKeyword(keyword)
+			if len(lowered) == 0 {
+				continue
+			}
+			id, exists := detector.keywordIds[string(lowered)]
+			if !exists {
+				id = len(detector.keywords)
+				detector.keywordIds[string(lowered)] = id
+				detector.keywords = append(detector.keywords, lowered)
+			}
+			entry.keywordIds = append(entry.keywordIds, id)
+		}
+	}
+	detector.patterns = append(detector.patterns, entry)
 }
 
 func (detector *Detector) Inject(llm interfaces.LlmConnector) {
@@ -80,10 +165,26 @@ func (detector *Detector) Inject(llm interfaces.LlmConnector) {
 }
 
 func (detector *Detector) Check(output interfaces.OutputFormatter, fileToCheck interfaces.LoadedFile) error {
-	for _, pattern := range detector.patterns {
-		detector.checkPattern(output, fileToCheck, pattern)
+	var foundKeywords []bool
+	if detector.keywordMatcher != nil {
+		foundKeywords = detector.keywordMatcher.findKeywords(fileToCheck.GetContent())
+	}
+	for _, entry := range detector.patterns {
+		if len(entry.keywordIds) > 0 && !containsAnyKeyword(foundKeywords, entry.keywordIds) {
+			continue
+		}
+		detector.checkPattern(output, fileToCheck, entry.pattern)
 	}
 	return nil
+}
+
+func containsAnyKeyword(foundKeywords []bool, keywordIds []int) bool {
+	for _, id := range keywordIds {
+		if id < len(foundKeywords) && foundKeywords[id] {
+			return true
+		}
+	}
+	return false
 }
 
 func (detector *Detector) checkPattern(output interfaces.OutputFormatter, fileToCheck interfaces.LoadedFile, pattern patterns.Pattern) {

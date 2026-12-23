@@ -26,6 +26,12 @@ any obvious false positives if necessary
   - detection patterns based on file extensions, e.g. ``.go`` for Golang language
 - File names which indicate that file contains sensitive information
   - Examples: ``cert.key`` or ``myFile.private``
+  - SSH private keys with default names: ``id_rsa``, ``id_dsa``, ``id_ecdsa``, ``id_ed25519`` (without ``.pub``)
+  - Credential stores: ``.git-credentials``, ``.netrc`` / ``_netrc``, ``.pgpass``, ``.npmrc``, ``.pypirc``
+  - Cloud and container credentials: ``.aws/credentials``, ``.docker/config.json``, ``.kube/config``, Google Cloud SDK credentials
+  - Key stores and vaults by extension: ``.ppk``, ``.p12``, ``.pfx``, ``.jks``, ``.keystore``, ``.bks``, ``.kdb``, ``.kdbx``, ``.ovpn``
+  - Terraform state files: ``*.tfstate``, ``*.tfstate.backup``
+  - Windows / Active Directory: ``NTDS.dit``, registry hives ``config/SYSTEM`` and ``config/SECURITY``
 - Alerting on password vaults and key storage files
   - KeePass KDB Database 1.x
   - KeePass KDBX Database 2.x
@@ -56,29 +62,73 @@ any obvious false positives if necessary
   - Public Keys
     - which are itself not a security issue but good information together with leaked private keys
   - Detections of hardcoded Tokens:
+    - age - Encryption Secret Key
     - Amazon Marketing Services - Authentication Token
+    - Anthropic - Admin API Key
+    - Anthropic - API Key
+    - Atlassian - API Token
     - AWS - Access Key ID
     - AWS - Secret Key
+    - Azure - Entra ID (Azure AD) Client Secret
+    - Azure - Storage Account Key
+    - DigitalOcean - Access Token
+    - Discord - Webhook URL
+    - Docker Hub - Access Token
+    - Doppler - Token
     - Facebook - Access Token
+    - GitHub - Fine-grained Personal Access Token
     - GitHub - Personal Access Token
     - GitHub - OAuth Access Token
     - GitHub - App user-to-server Token
     - GitHub - App server-to-server Token
     - GitHub - App refresh token
+    - GitLab - CI Build Token
+    - GitLab - Deploy Token
+    - GitLab - Feed Token
     - GitLab - Personal Access Tokens
     - GitLab - CI/CD Job Token
+    - GitLab - Pipeline Trigger Token
+    - GitLab - Runner Authentication Token
+    - GitLab - Runner Registration Token
+    - GitLab - SCIM OAuth Token
     - Google Cloud - API Key
+    - Google Cloud - OAuth Client Secret
+    - Grafana - Service Account Token
+    - Grafana Cloud - API Token
+    - HashiCorp Vault - Batch Token
+    - HashiCorp Vault - Service Token
+    - Hugging Face - Access Token
+    - Linear - API Key
     - MailChimp - Access Token
     - Mailgun - Access Token
+    - Microsoft Teams - Incoming Webhook URL
+    - New Relic - User API Key
+    - npm - Access Token
+    - OpenAI - API Key
+    - PlanetScale - Token
+    - Postman - API Key
     - PyPi - Authentication Token
+    - SendGrid - API Key
+    - Sentry - Organization Auth Token
+    - Sentry - User Auth Token
+    - Shopify - Access Token
+    - Slack - App-Level Token
     - Slack - OAuth v2 Bot Access Token
     - Slack - OAuth v2 User Access Token
     - Slack - OAuth v2 Configuration Token
     - Slack - OAuth v2 Refresh Token
-    - Slack - Webhook Token
+    - Slack - Webhook URL
+    - Square - Access Token
+    - Square - OAuth Secret
     - Stripe - API Key
+    - Stripe - Restricted API Key
+    - Stripe - Webhook Signing Secret
+    - Supabase - Access Token
     - Telegram - Bot Authentication Token
-    - Twilio - Access Token
+    - Terraform Cloud / HCP Terraform - API Token
+    - Twilio - API Key
+  - JSON Web Tokens (JWT): reported with priority `low`, issuer and expiration date are added to the finding name
+  - Checksum validation: classic GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`) and npm tokens (`npm_`) contain a CRC32 checksum. Tokens with an invalid checksum (e.g. placeholders in documentation) are reported with priority `low`.
 
 ### Something missing?
 Do you miss a detector for something, feel free to create a GitHub issue.
@@ -108,6 +158,8 @@ Usage of credentialer.bin:
         shows help information
   -i string
         path to the directory which should be scanned
+  -ignore-ext string
+        comma separated list of file extensions which are not scanned, e.g. ".exe,.dll,.zip"
   -llm string
         which large language model should be used for fine tuning, possible options: [none, ollama], default is none (default "none")
   -no-color
@@ -125,6 +177,13 @@ Usage of credentialer.bin:
   -s    suppress info messages for a clearer output
   -success-log string
         logs scanned files to a file, needed when you want to resume a paused scan
+```
+
+### Ignore file types
+Use ``-ignore-ext`` to skip files by extension, e.g. binaries or archives which are not of interest.
+Extensions are compared case-insensitively, the leading dot is optional and multi-part extensions like ``.tar.gz`` are supported:
+```
+credentialer.exe -i repo -ignore-ext ".exe,.dll,.zip,.tar.gz"
 ```
 
 ### Output Formats

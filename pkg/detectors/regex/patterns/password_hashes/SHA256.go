@@ -8,6 +8,7 @@ import (
 
 func Sha256() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Password Hash: SHA256", interfaces.FindingPriorityMedium)
+	pattern.AddKeywords("$5$")
 	pattern.AddRegexPattern(regexp.MustCompile("(?m)(^|:|;)(\\$5\\$([./A-Za-z0-9]){1,16}\\$[./A-Za-z0-9]{43})($|:|;)"), 2)
 	return pattern
 }
