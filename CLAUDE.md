@@ -4,7 +4,7 @@ Dokumentation für Claude Code zur Arbeit in diesem Repository.
 
 ## Projekt
 
-`credentialer` ist ein Go-CLI-Tool (Modul `github.com/wahlflo/credentialer`, Go 1.24), das **große Mengen von Dateien**
+`credentialer` ist ein Go-CLI-Tool (Modul `github.com/wahlflo/credentialer`, Go 1.27), das **große Mengen von Dateien**
 nach sensiblen Informationen durchsucht (Private Keys, Tokens, hartkodierte Passwörter, Passwort-Hashes, Keystores …).
 Ausgabe als `text`, `json` oder `csv`; abgebrochene Scans können über `-success-log` / `-resume` fortgesetzt werden.
 Optional filtert ein LLM (Ollama) False Positives. Grundsatz: **lieber ein False Positive als ein übersehenes Secret.**
