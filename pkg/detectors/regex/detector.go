@@ -219,6 +219,7 @@ func (detector *Detector) createFindingOnMatch(fileToCheck interfaces.LoadedFile
 		Value:                   match,
 		ContainsValue:           true,
 		IsCompleteFileImportant: false,
-		Priority:                pattern.GetFindingPriority(),
+		Severity:                pattern.GetSeverity(),
+		Confidence:              pattern.GetConfidence(),
 	}
 }

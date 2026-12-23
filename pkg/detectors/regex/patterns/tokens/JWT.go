@@ -18,7 +18,7 @@ const jwtPatternName = "JSON Web Token (JWT)"
 var now = time.Now
 
 func JsonWebToken() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern(jwtPatternName, interfaces.FindingPriorityLow)
+	pattern := patterns.NewSimpleRegexPattern(jwtPatternName, interfaces.FindingSeverityLow, interfaces.FindingConfidenceHigh)
 	pattern.AddKeywords("eyj")
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("eyJ[a-zA-Z0-9_-]{10,}\\.eyJ[a-zA-Z0-9_-]{10,}\\.[a-zA-Z0-9_-]{10,}"), 0)
 	pattern.SetQualityCheck(qualityCheckJsonWebToken)
@@ -67,7 +67,8 @@ func qualityCheckJsonWebToken(originalFinding interfaces.Finding, _ interfaces.L
 		Value:                   originalFinding.GetValue(),
 		ContainsValue:           originalFinding.GetContainsValue(),
 		IsCompleteFileImportant: originalFinding.GetIsCompleteFileImportant(),
-		Priority:                originalFinding.GetFindingPriority(),
+		Severity:                originalFinding.GetSeverity(),
+		Confidence:              originalFinding.GetConfidence(),
 	}
 }
 

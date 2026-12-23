@@ -49,7 +49,8 @@ func Test_hasValidGitHubChecksum_invalid(t *testing.T) {
 func Test_GitHub_quality_check_keeps_valid_tokens(t *testing.T) {
 	token := "ghp_" + strings.Repeat("a", 30) + "1yLcDB"
 	finding := performGitHubQualityCheck(GitHubPersonalAccessToken().GetPatternName(), token)
-	require.Equal(t, interfaces.FindingPriorityHigh, finding.GetFindingPriority())
+	require.Equal(t, interfaces.FindingSeverityHigh, finding.GetSeverity())
+	require.Equal(t, interfaces.FindingConfidenceHigh, finding.GetConfidence())
 	require.Equal(t, "GitHub - Personal Access Token", finding.GetName())
 }
 
@@ -72,14 +73,14 @@ func Test_all_classic_GitHub_patterns_validate_checksum(t *testing.T) {
 		"ghs_": GitHubServerToServerToken(),
 		"ghr_": GitHubAppRefreshToken(),
 	} {
-		valid := interfaces.FindingInstance{Value: prefix + entropy + "1yLcDB", Priority: interfaces.FindingPriorityHigh}
-		require.Equal(t, interfaces.FindingPriorityHigh, pattern.PerformQualityCheck(valid, nil, nil).GetFindingPriority(), prefix)
-		invalid := interfaces.FindingInstance{Value: prefix + entropy + "000000", Priority: interfaces.FindingPriorityHigh}
+		valid := interfaces.FindingInstance{Value: prefix + entropy + "1yLcDB", Severity: interfaces.FindingSeverityHigh, Confidence: interfaces.FindingConfidenceHigh}
+		require.Equal(t, interfaces.FindingSeverityHigh, pattern.PerformQualityCheck(valid, nil, nil).GetSeverity(), prefix)
+		invalid := interfaces.FindingInstance{Value: prefix + entropy + "000000", Severity: interfaces.FindingSeverityHigh, Confidence: interfaces.FindingConfidenceHigh}
 		require.Nil(t, pattern.PerformQualityCheck(invalid, nil, nil), prefix)
 	}
 }
 
 func performGitHubQualityCheck(name string, token string) interfaces.Finding {
-	finding := interfaces.FindingInstance{Name: name, Value: token, ContainsValue: true, Priority: interfaces.FindingPriorityHigh}
+	finding := interfaces.FindingInstance{Name: name, Value: token, ContainsValue: true, Severity: interfaces.FindingSeverityHigh, Confidence: interfaces.FindingConfidenceHigh}
 	return GitHubPersonalAccessToken().PerformQualityCheck(finding, nil, nil)
 }

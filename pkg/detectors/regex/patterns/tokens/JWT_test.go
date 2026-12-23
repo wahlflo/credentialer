@@ -15,7 +15,7 @@ func encodeJwt(header string, payload string) string {
 }
 
 func checkJwt(token string) interfaces.Finding {
-	finding := interfaces.FindingInstance{Name: jwtPatternName, Value: token, ContainsValue: true, Priority: interfaces.FindingPriorityLow}
+	finding := interfaces.FindingInstance{Name: jwtPatternName, Value: token, ContainsValue: true, Severity: interfaces.FindingSeverityLow, Confidence: interfaces.FindingConfidenceHigh}
 	return JsonWebToken().PerformQualityCheck(finding, nil, nil)
 }
 
@@ -39,14 +39,16 @@ func Test_JsonWebToken_no_match(t *testing.T) {
 }
 
 func Test_JsonWebToken_priority_is_low(t *testing.T) {
-	require.Equal(t, interfaces.FindingPriorityLow, JsonWebToken().GetFindingPriority())
+	require.Equal(t, interfaces.FindingSeverityLow, JsonWebToken().GetSeverity())
+	require.Equal(t, interfaces.FindingConfidenceHigh, JsonWebToken().GetConfidence())
 }
 
 func Test_JsonWebToken_quality_check_without_details(t *testing.T) {
 	finding := checkJwt(encodeJwt(`{"alg":"HS256","typ":"JWT"}`, `{"sub":"1234567890"}`))
 	require.NotNil(t, finding)
 	require.Equal(t, "JSON Web Token (JWT)", finding.GetName())
-	require.Equal(t, interfaces.FindingPriorityLow, finding.GetFindingPriority())
+	require.Equal(t, interfaces.FindingSeverityLow, finding.GetSeverity())
+	require.Equal(t, interfaces.FindingConfidenceHigh, finding.GetConfidence())
 }
 
 func Test_JsonWebToken_quality_check_adds_issuer_and_expiration(t *testing.T) {

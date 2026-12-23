@@ -21,8 +21,14 @@ func newBaseOutput(file *os.File, useColor bool) *baseOutput {
 		mutex:              sync.Mutex{},
 		idsOfFoundFindings: make(map[string]struct{}),
 		file:               file,
-		useColor:           useColor,
+		useColor:           useColor && writesToConsole(file),
 	}
+}
+
+// writesToConsole reports if the findings are written to the console. The color package only checks
+// if stdout is a terminal, so without this check escape codes would end up in output files (-o).
+func writesToConsole(file *os.File) bool {
+	return file == os.Stdout
 }
 
 func (output *baseOutput) AddFinding(finding interfaces.Finding) {
@@ -36,8 +42,8 @@ func (output *baseOutput) AddFinding(finding interfaces.Finding) {
 	}
 }
 
-func (output *baseOutput) LogWithColor(findingPriority interfaces.FindingPriority, message string) {
-	sprint := output.getColorOutputFunctionFromPriority(findingPriority)
+func (output *baseOutput) LogWithColor(riskScore interfaces.RiskScore, message string) {
+	sprint := output.getColorOutputFunctionFromRiskScore(riskScore)
 	formattedString := sprint(message)
 	if _, err := output.file.WriteString(formattedString); err != nil {
 		panic(err)
@@ -50,21 +56,24 @@ func (output *baseOutput) Log(message string) {
 	}
 }
 
-func (output *baseOutput) getColorOutputFunctionFromPriority(findingPriority interfaces.FindingPriority) func(a ...interface{}) string {
+func (output *baseOutput) getColorOutputFunctionFromRiskScore(riskScore interfaces.RiskScore) func(a ...interface{}) string {
 	if !output.useColor {
 		return fmt.Sprint
 	}
+	return color.New(colorOfRiskScore(riskScore)).Sprint
+}
 
-	switch findingPriority {
-	case interfaces.FindingPriorityInformative:
-		return color.New(color.FgGreen).Sprint
-	case interfaces.FindingPriorityLow:
-		return color.New(color.FgYellow).Sprint
-	case interfaces.FindingPriorityMedium:
-		return color.New(color.FgMagenta).Sprint
-	case interfaces.FindingPriorityHigh:
-		return color.New(color.FgRed).Sprint
+// colorOfRiskScore returns red for a high risk (6, 9), magenta for a medium risk (3, 4)
+// and yellow for a low risk (1, 2).
+func colorOfRiskScore(riskScore interfaces.RiskScore) color.Attribute {
+	switch {
+	case riskScore < interfaces.MinRiskScore || riskScore > interfaces.MaxRiskScore:
+		panic("risk score is not covered")
+	case riskScore >= 6:
+		return color.FgRed
+	case riskScore >= 3:
+		return color.FgMagenta
 	default:
-		panic("finding priority is not covered")
+		return color.FgYellow
 	}
 }

@@ -33,7 +33,9 @@ func (detector *CredentialAssignmentDetector) Check(output interfaces.OutputForm
 			Value:                   finding.fullMatch,
 			ContainsValue:           true,
 			IsCompleteFileImportant: false,
-			Priority:                interfaces.FindingPriorityMedium,
+			// a hardcoded password is critical, but the heuristic matches many non-secrets
+			Severity:   interfaces.FindingSeverityHigh,
+			Confidence: interfaces.FindingConfidenceLow,
 		})
 	}
 

@@ -8,7 +8,7 @@ import (
 )
 
 func PuttyPrivateKeys() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern("Private Key - Key for Putty", interfaces.FindingPriorityHigh)
+	pattern := patterns.NewSimpleRegexPattern("Private Key - Key for Putty", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
 	pattern.AddKeywords("putty-user-key-file-")
 	pattern.AddRegexPattern(regexp.MustCompile("(?is)PuTTY-User-Key-File-\\d: .*"), 0)
 	pattern.SetQualityCheck(puttyPrivateKeyQualityCheck)
@@ -20,13 +20,14 @@ func puttyPrivateKeyQualityCheck(originalFinding interfaces.Finding, fileToCheck
 		return originalFinding
 	}
 
-	// lower priority if private key is encrypted
+	// lower severity if private key is encrypted
 	return interfaces.FindingInstance{
 		File:                    originalFinding.GetFile(),
 		Name:                    "Private Key - Key for Putty (encrypted)",
 		Value:                   originalFinding.GetValue(),
 		ContainsValue:           originalFinding.GetContainsValue(),
 		IsCompleteFileImportant: originalFinding.GetIsCompleteFileImportant(),
-		Priority:                interfaces.FindingPriorityInformative,
+		Severity:                interfaces.FindingSeverityLow,
+		Confidence:              originalFinding.GetConfidence(),
 	}
 }

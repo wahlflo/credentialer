@@ -10,7 +10,7 @@ import (
 )
 
 func PrivateKeyGeneric() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern("Private Key", interfaces.FindingPriorityHigh)
+	pattern := patterns.NewSimpleRegexPattern("Private Key", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
 	pattern.AddKeywords("private key")
 
 	pattern.AddRegexPattern(regexp.MustCompile("(?is)-----BEGIN.{0,20}? PRIVATE KEY( BLOCK)?-----(.*?)-----END.{0,20}? PRIVATE KEY( BLOCK)?-----"), 0)
@@ -21,7 +21,7 @@ func PrivateKeyGeneric() patterns.Pattern {
 }
 
 func privateKeyQualityCheck(originalFinding interfaces.Finding, fileToCheck interfaces.LoadedFile, llm interfaces.LlmConnector) interfaces.Finding {
-	// Lower Priority for encrypted Private Keys
+	// Lower severity for encrypted Private Keys, the key structure itself is unique (high confidence)
 	if strings.Contains(originalFinding.GetValue(), "ENCRYPTED") {
 		return interfaces.FindingInstance{
 			File:                    originalFinding.GetFile(),
@@ -29,7 +29,8 @@ func privateKeyQualityCheck(originalFinding interfaces.Finding, fileToCheck inte
 			Value:                   originalFinding.GetValue(),
 			ContainsValue:           true,
 			IsCompleteFileImportant: false,
-			Priority:                interfaces.FindingPriorityInformative,
+			Severity:                interfaces.FindingSeverityLow,
+			Confidence:              interfaces.FindingConfidenceHigh,
 		}
 	}
 
@@ -42,7 +43,8 @@ func privateKeyQualityCheck(originalFinding interfaces.Finding, fileToCheck inte
 				Value:                   originalFinding.GetValue(),
 				ContainsValue:           true,
 				IsCompleteFileImportant: false,
-				Priority:                interfaces.FindingPriorityInformative,
+				Severity:                interfaces.FindingSeverityLow,
+				Confidence:              interfaces.FindingConfidenceHigh,
 			}
 		} else {
 			return interfaces.FindingInstance{
@@ -51,7 +53,8 @@ func privateKeyQualityCheck(originalFinding interfaces.Finding, fileToCheck inte
 				Value:                   originalFinding.GetValue(),
 				ContainsValue:           true,
 				IsCompleteFileImportant: false,
-				Priority:                interfaces.FindingPriorityHigh,
+				Severity:                interfaces.FindingSeverityHigh,
+				Confidence:              interfaces.FindingConfidenceHigh,
 			}
 		}
 	}

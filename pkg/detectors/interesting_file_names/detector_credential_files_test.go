@@ -7,12 +7,12 @@ import (
 )
 
 func Test_credential_config_files_positive(t *testing.T) {
-	requireFindingForPath(t, "/home/user/.git-credentials", "Credential store", interfaces.FindingPriorityHigh)
-	requireFindingForPath(t, "/home/user/.netrc", "Credential store", interfaces.FindingPriorityHigh)
-	requireFindingForPath(t, "C:/Users/user/_netrc", "Credential store", interfaces.FindingPriorityHigh)
-	requireFindingForPath(t, "/home/user/.pgpass", "Credential store", interfaces.FindingPriorityHigh)
-	requireFindingForPath(t, "/repo/.npmrc", "Package manager", interfaces.FindingPriorityMedium)
-	requireFindingForPath(t, "/home/user/.pypirc", "Package manager", interfaces.FindingPriorityMedium)
+	requireFindingForPath(t, "/home/user/.git-credentials", "Credential store", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
+	requireFindingForPath(t, "/home/user/.netrc", "Credential store", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
+	requireFindingForPath(t, "C:/Users/user/_netrc", "Credential store", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
+	requireFindingForPath(t, "/home/user/.pgpass", "Credential store", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
+	requireFindingForPath(t, "/repo/.npmrc", "Package manager", interfaces.FindingSeverityMedium, interfaces.FindingConfidenceMedium)
+	requireFindingForPath(t, "/home/user/.pypirc", "Package manager", interfaces.FindingSeverityMedium, interfaces.FindingConfidenceMedium)
 }
 
 func Test_credential_config_files_negative(t *testing.T) {

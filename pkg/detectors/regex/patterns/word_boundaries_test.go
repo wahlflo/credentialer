@@ -11,7 +11,7 @@ import (
 )
 
 func boundedPattern(expression string, group int) *SimpleRegexPattern {
-	pattern := NewSimpleRegexPattern("test", interfaces.FindingPriorityLow)
+	pattern := NewSimpleRegexPattern("test", interfaces.FindingSeverityLow, interfaces.FindingConfidenceLow)
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile(expression), group)
 	return pattern
 }
@@ -59,7 +59,7 @@ func Test_word_boundaries_equivalent_to_regex(t *testing.T) {
 	fragments := []string{"ghp_", "sk_live_", "pypi-", "xoxb-", "-us", "a", "B", "7", "0", "f", "_", "-", " ", "\n", "\"", ".", "ä", "12", "abc"}
 	random := rand.New(rand.NewSource(42))
 	for _, expression := range expressions {
-		oldForm := NewSimpleRegexPattern("old", interfaces.FindingPriorityLow)
+		oldForm := NewSimpleRegexPattern("old", interfaces.FindingSeverityLow, interfaces.FindingConfidenceLow)
 		oldForm.AddRegexPattern(regexp.MustCompile(`(?m)(\W|^)(`+expression+`)(\W|$)`), 2)
 		newForm := boundedPattern(expression, 0)
 

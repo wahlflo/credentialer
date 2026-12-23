@@ -8,7 +8,8 @@ import (
 type Pattern interface {
 	GetDetectedFileType() string
 	GetRegexExpression() *regexp.Regexp
-	GetFindingPriority() interfaces.FindingPriority
+	GetSeverity() interfaces.FindingSeverity
+	GetConfidence() interfaces.FindingConfidence
 }
 
 // PathPattern can optionally be implemented by a Pattern. If MatchesFullPath returns true,
@@ -21,7 +22,8 @@ type PathPattern interface {
 type pattern struct {
 	regexPattern  *regexp.Regexp
 	fileType      string
-	priority      interfaces.FindingPriority
+	severity      interfaces.FindingSeverity
+	confidence    interfaces.FindingConfidence
 	matchFullPath bool
 }
 
@@ -33,8 +35,12 @@ func (pattern *pattern) GetRegexExpression() *regexp.Regexp {
 	return pattern.regexPattern
 }
 
-func (pattern *pattern) GetFindingPriority() interfaces.FindingPriority {
-	return pattern.priority
+func (pattern *pattern) GetSeverity() interfaces.FindingSeverity {
+	return pattern.severity
+}
+
+func (pattern *pattern) GetConfidence() interfaces.FindingConfidence {
+	return pattern.confidence
 }
 
 func (pattern *pattern) MatchesFullPath() bool {

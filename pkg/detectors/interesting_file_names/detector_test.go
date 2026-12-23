@@ -38,7 +38,8 @@ func requireFinding(t *testing.T, name string, path string, expectedNamePart str
 	findings := check(t, name, path)
 	require.Len(t, findings, 1, "expected a finding for %q", path)
 	require.Contains(t, findings[0].GetName(), expectedNamePart)
-	require.Equal(t, interfaces.FindingPriorityHigh, findings[0].GetFindingPriority())
+	require.Equal(t, interfaces.FindingSeverityHigh, findings[0].GetSeverity())
+	require.Equal(t, interfaces.FindingConfidenceHigh, findings[0].GetConfidence())
 }
 
 func Test_shadow_positive(t *testing.T) {
@@ -85,8 +86,11 @@ func (externalPattern) GetDetectedFileType() string { return "db" }
 func (externalPattern) GetRegexExpression() *regexp.Regexp {
 	return regexp.MustCompile(`^data\.db$`)
 }
-func (externalPattern) GetFindingPriority() interfaces.FindingPriority {
-	return interfaces.FindingPriorityLow
+func (externalPattern) GetSeverity() interfaces.FindingSeverity {
+	return interfaces.FindingSeverityLow
+}
+func (externalPattern) GetConfidence() interfaces.FindingConfidence {
+	return interfaces.FindingConfidenceLow
 }
 
 func Test_external_pattern_without_path_interface_matches_filename(t *testing.T) {
@@ -105,13 +109,14 @@ func Test_external_pattern_without_path_interface_matches_filename(t *testing.T)
 
 // requireFindingForPath checks the file name detector for a path given with Unix separators
 // and for the same path with Windows separators.
-func requireFindingForPath(t *testing.T, path string, expectedNamePart string, priority interfaces.FindingPriority) {
+func requireFindingForPath(t *testing.T, path string, expectedNamePart string, severity interfaces.FindingSeverity, confidence interfaces.FindingConfidence) {
 	t.Helper()
 	for _, p := range []string{path, strings.ReplaceAll(path, "/", `\`)} {
 		findings := check(t, baseName(p), p)
 		require.Len(t, findings, 1, "expected a finding for %q", p)
 		require.Contains(t, findings[0].GetName(), expectedNamePart, p)
-		require.Equal(t, priority, findings[0].GetFindingPriority(), p)
+		require.Equal(t, severity, findings[0].GetSeverity(), p)
+		require.Equal(t, confidence, findings[0].GetConfidence(), p)
 	}
 }
 

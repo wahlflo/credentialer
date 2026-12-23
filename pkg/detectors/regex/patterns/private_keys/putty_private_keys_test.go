@@ -25,7 +25,7 @@ Private-MAC: bc712a70870b4b8ddf120530f02b9068e782a21a
 	matches := pattern.GetMatches("", []byte(testContent))
 	require.Equal(t, 1, len(matches))
 
-	puttyKeysEnsureProperPriority(t, testContent, interfaces.FindingPriorityHigh)
+	puttyKeysEnsureProperSeverity(t, testContent, interfaces.FindingSeverityHigh)
 }
 
 func Test_private_key_putty_version2_encrypted(t *testing.T) {
@@ -47,7 +47,7 @@ Private-MAC: 9b86c10fa3325ed53cee0d283a3f71791355acd1
 	matches := pattern.GetMatches("", []byte(testContent))
 	require.Equal(t, 1, len(matches))
 
-	puttyKeysEnsureProperPriority(t, testContent, interfaces.FindingPriorityInformative)
+	puttyKeysEnsureProperSeverity(t, testContent, interfaces.FindingSeverityLow)
 }
 
 func Test_private_key_putty_version3(t *testing.T) {
@@ -69,7 +69,7 @@ Private-MAC: 53ba974a4a5f8ac69eb526fd0556fe1a5ccf654216d261af04aca910967b2204
 	matches := pattern.GetMatches("", []byte(testContent))
 	require.Equal(t, 1, len(matches))
 
-	puttyKeysEnsureProperPriority(t, testContent, interfaces.FindingPriorityHigh)
+	puttyKeysEnsureProperSeverity(t, testContent, interfaces.FindingSeverityHigh)
 }
 
 func Test_private_key_putty_version3_encrypted(t *testing.T) {
@@ -96,14 +96,17 @@ Private-MAC: 99e41bb362c13774f506b0bfd5998771c4b61c14b8176dabbdbb631871b03652
 	matches := pattern.GetMatches("", []byte(testContent))
 	require.Equal(t, 1, len(matches))
 
-	puttyKeysEnsureProperPriority(t, testContent, interfaces.FindingPriorityInformative)
+	puttyKeysEnsureProperSeverity(t, testContent, interfaces.FindingSeverityLow)
 }
 
-func puttyKeysEnsureProperPriority(t *testing.T, testData string, priority interfaces.FindingPriority) {
+func puttyKeysEnsureProperSeverity(t *testing.T, testData string, severity interfaces.FindingSeverity) {
 	finding := interfaces.FindingInstance{
-		Value:    testData,
-		Priority: interfaces.FindingPriorityHigh,
+		Value:      testData,
+		Severity:   interfaces.FindingSeverityHigh,
+		Confidence: interfaces.FindingConfidenceHigh,
 	}
 
-	require.Equal(t, priority, puttyPrivateKeyQualityCheck(finding, nil, nil).GetFindingPriority())
+	checked := puttyPrivateKeyQualityCheck(finding, nil, nil)
+	require.Equal(t, severity, checked.GetSeverity())
+	require.Equal(t, interfaces.FindingConfidenceHigh, checked.GetConfidence())
 }

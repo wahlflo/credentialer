@@ -35,9 +35,9 @@ func Test_NpmAccessToken_negative(t *testing.T) {
 
 func Test_NpmAccessToken_checksum(t *testing.T) {
 	pattern := NpmAccessToken()
-	valid := interfaces.FindingInstance{Name: pattern.GetPatternName(), Value: "npm" + "_" + strings.Repeat("a", 30) + "1yLcDB", Priority: interfaces.FindingPriorityHigh}
-	require.Equal(t, interfaces.FindingPriorityHigh, pattern.PerformQualityCheck(valid, nil, nil).GetFindingPriority())
+	valid := interfaces.FindingInstance{Name: pattern.GetPatternName(), Value: "npm" + "_" + strings.Repeat("a", 30) + "1yLcDB", Severity: interfaces.FindingSeverityHigh, Confidence: interfaces.FindingConfidenceHigh}
+	require.Equal(t, interfaces.FindingSeverityHigh, pattern.PerformQualityCheck(valid, nil, nil).GetSeverity())
 
-	invalid := interfaces.FindingInstance{Name: pattern.GetPatternName(), Value: "npm" + "_" + strings.Repeat("x", 36), Priority: interfaces.FindingPriorityHigh}
+	invalid := interfaces.FindingInstance{Name: pattern.GetPatternName(), Value: "npm" + "_" + strings.Repeat("x", 36), Severity: interfaces.FindingSeverityHigh, Confidence: interfaces.FindingConfidenceHigh}
 	require.Nil(t, pattern.PerformQualityCheck(invalid, nil, nil))
 }

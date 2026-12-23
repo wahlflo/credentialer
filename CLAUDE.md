@@ -24,23 +24,24 @@ go run . -i <verzeichnis> -format json                             # Tool lokal 
 
 - `main.go` – Flag-Parsing, Datei-Walk (`filepath.WalkDir`) in den Channel `queuedFiles`, Resume-Logik, Fortschrittsanzeige, Logging von gescannten/fehlerhaften Dateien.
 - `pkg/scanner.go` – Pipeline: `queuedFiles` → 1 Goroutine liest Dateien (`preloadFilesLoop`) → Channel `loadedFiles` (Puffer 20) → N parallele `scanLoop`-Worker, die jede Datei durch alle Detektoren schicken.
-- `pkg/interfaces/` – zentrale Interfaces: `Detector` (`Check`, `Inject(llm)`), `LoadedFile`, `Finding`/`FindingInstance`, `FindingPriority` (informative < low < medium < high), `OutputFormatter` (`Start`, `AddFinding`, `Finished`).
+- `pkg/interfaces/` – zentrale Interfaces: `Detector` (`Check`, `Inject(llm)`), `LoadedFile`, `Finding`/`FindingInstance`, `FindingSeverity` (wie kritisch, low < medium < high) und `FindingConfidence` (wie sicher ein True Positive, low < medium < high), `RiskScore` = Severity × Confidence (1–9, bestimmt die Farbe), `OutputFormatter` (`Start`, `AddFinding`, `Finished`).
 - `pkg/detectors/loading_basic_detectors.go` – registriert die Standard-Detektoren:
   - `interesting_file_names/` – Regex auf Dateinamen.
   - `magic_byte_detectors/` – Dateiheader (Hex-Magic-Bytes) für Keystores/Passwort-Vaults.
-  - `regex/` – Liste `BasicPattern` in `regex/detector.go`; einzelne Patterns unter `regex/patterns/<kategorie>/` (u. a. `tokens`, `private_keys`, `password_hashes`, `command_line_parameters`). Basis ist `patterns.SimpleRegexPattern` (`NewSimpleRegexPattern` + `AddRegexPattern(regex, gruppe)` + optional `SetQualityCheck`).
+  - `regex/` – Liste `BasicPattern` in `regex/detector.go`; einzelne Patterns unter `regex/patterns/<kategorie>/` (u. a. `tokens`, `private_keys`, `password_hashes`, `command_line_parameters`). Basis ist `patterns.SimpleRegexPattern` (`NewSimpleRegexPattern(name, severity, confidence)` + `AddRegexPattern(regex, gruppe)` + optional `SetQualityCheck`).
   - `credential_assignments/` – Zuweisungen wie `password = "..."` abhängig von der Dateiendung, mit Finetuning (Zeichenhäufigkeit, ausgeschlossene Werte/Variablennamen) in `finetuning/`.
 - `pkg/archives/` – optionale Archiv-Inspektion (`-inspect-archives`): `Inspector.Walk` erkennt zip/7z/tar/gz/bz2/xz über Magic Bytes (rar/zst werden erkannt, aber als nicht unterstützt gemeldet) und streamt die Einträge einzeln in den RAM (kein Entpacken auf die Platte), rekursiv mit Limits (Tiefe, Eintragsgröße, Gesamtgröße gegen Archivbomben). Läuft im `scanLoop`-Worker nach dem Scan der Archivdatei selbst; Pfade der Einträge: `archiv.zip!/pfad/datei`. Übersprungene Einträge (Passwort, Limits, nicht unterstützt) gehen ins `-failed-log`. Ohne externe Abhängigkeiten: LZMA/LZMA2 (`lzma.go`), xz (`xz.go`), 7z (`sevenzip.go`) und BCJ-x86 (`bcj.go`) sind selbst implementiert – Parser verarbeiten nicht vertrauenswürdige Eingaben, daher Bounds-Checks + `FuzzWalk` (scheitert bei abgefangenen Panics).
-- `pkg/output_formatters/` – Text/JSON/CSV-Ausgabe (müssen thread-safe sein, da mehrere Worker parallel `AddFinding` aufrufen).
+- `pkg/output_formatters/` – Text/JSON/CSV-Ausgabe (müssen thread-safe sein, da mehrere Worker parallel `AddFinding` aufrufen). CSV wird über `encoding/csv` geschrieben (RFC 4180), nie Felder per Hand quoten. Farben nur bei Ausgabe auf stdout.
 - `llms/` – Ollama-Connector für die False-Positive-Filterung.
 
 ### Neues Regex-Pattern hinzufügen
 1. Datei in passender Kategorie unter `pkg/detectors/regex/patterns/` anlegen (Vorlage: `tokens/GitHub.go`).
-2. **Keywords setzen** (`pattern.AddKeywords("ghp_")`): Das Pattern läuft nur, wenn eines der Keywords (case-insensitive) in der Datei vorkommt. Jeder vollständige Regex-Match muss ein Keyword enthalten, sonst gehen Funde verloren (`Test_every_keyword_pattern_match_contains_keyword` prüft das).
-3. **Token-Regexe mit festem Präfix** über `AddRegexPatternWithWordBoundaries(regexp.MustCompile("ghp_[a-zA-Z0-9]{36}"), 0)` statt `(\W|^)(...)(\W|$)` anlegen – das ist ~100× schneller, weil Go's regexp nur bei literalem Präfix schnell springen kann. Diese Regexe dürfen kein `^`, `$`, `\b` verwenden. Nur geeignet, wenn die Zeichenklassen nur Wortzeichen enthalten oder gierige Teile nicht auf Nicht-Wortzeichen enden können (sonst `AddRegexPattern` mit klassischer Form).
-4. In `BasicPattern` in `pkg/detectors/regex/detector.go` eintragen und ein Beispiel zu `corpus()` in `pkg/detectors/regex/detector_test.go` hinzufügen (Äquivalenztest Prefilter an/aus).
-5. `<Name>_test.go` daneben mit positiven **und** negativen Fällen.
-6. README-Liste der Detektoren aktualisieren.
+2. **Severity und Confidence wählen**: Confidence `high` nur bei eindeutiger Struktur (festes Präfix, Prüfsumme, Key-Header), `medium` bei teilweise generischen Formaten (z. B. Hex-String mit kurzem Präfix), `low` bei generischen Patterns mit vielen False Positives. `-min-severity`/`-min-confidence` filtern die Ausgabe (`output_formatters.NewFilteredOutput`).
+3. **Keywords setzen** (`pattern.AddKeywords("ghp_")`): Das Pattern läuft nur, wenn eines der Keywords (case-insensitive) in der Datei vorkommt. Jeder vollständige Regex-Match muss ein Keyword enthalten, sonst gehen Funde verloren (`Test_every_keyword_pattern_match_contains_keyword` prüft das).
+4. **Token-Regexe mit festem Präfix** über `AddRegexPatternWithWordBoundaries(regexp.MustCompile("ghp_[a-zA-Z0-9]{36}"), 0)` statt `(\W|^)(...)(\W|$)` anlegen – das ist ~100× schneller, weil Go's regexp nur bei literalem Präfix schnell springen kann. Diese Regexe dürfen kein `^`, `$`, `\b` verwenden. Nur geeignet, wenn die Zeichenklassen nur Wortzeichen enthalten oder gierige Teile nicht auf Nicht-Wortzeichen enden können (sonst `AddRegexPattern` mit klassischer Form).
+5. In `BasicPattern` in `pkg/detectors/regex/detector.go` eintragen und ein Beispiel zu `corpus()` in `pkg/detectors/regex/detector_test.go` hinzufügen (Äquivalenztest Prefilter an/aus).
+6. `<Name>_test.go` daneben mit positiven **und** negativen Fällen.
+7. README-Liste der Detektoren aktualisieren.
 
 ## Arbeitsregeln (verbindlich)
 

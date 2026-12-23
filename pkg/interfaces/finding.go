@@ -10,7 +10,8 @@ type Finding interface {
 
 	GetIsCompleteFileImportant() bool
 
-	GetFindingPriority() FindingPriority
+	GetSeverity() FindingSeverity
+	GetConfidence() FindingConfidence
 }
 
 type FindingInstance struct {
@@ -19,7 +20,8 @@ type FindingInstance struct {
 	Value                   string
 	ContainsValue           bool
 	IsCompleteFileImportant bool
-	Priority                FindingPriority
+	Severity                FindingSeverity
+	Confidence              FindingConfidence
 }
 
 func (f FindingInstance) GetFile() LoadedFile {
@@ -42,6 +44,10 @@ func (f FindingInstance) GetIsCompleteFileImportant() bool {
 	return f.IsCompleteFileImportant
 }
 
-func (f FindingInstance) GetFindingPriority() FindingPriority {
-	return f.Priority
+func (f FindingInstance) GetSeverity() FindingSeverity {
+	return f.Severity
+}
+
+func (f FindingInstance) GetConfidence() FindingConfidence {
+	return f.Confidence
 }

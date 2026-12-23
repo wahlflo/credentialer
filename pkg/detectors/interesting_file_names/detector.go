@@ -41,7 +41,7 @@ func (detector *InterestingFilenameDetector) Check(output interfaces.OutputForma
 			subject = normalizedPath
 		}
 		if p.GetRegexExpression().MatchString(subject) {
-			detectedFindings = append(detectedFindings, createFinding(fileToCheck, "Interesting File Name - "+p.GetDetectedFileType(), p.GetFindingPriority()))
+			detectedFindings = append(detectedFindings, createFinding(fileToCheck, "Interesting File Name - "+p.GetDetectedFileType(), p.GetSeverity(), p.GetConfidence()))
 		}
 	}
 
@@ -49,9 +49,8 @@ func (detector *InterestingFilenameDetector) Check(output interfaces.OutputForma
 		return nil
 	}
 
-	// select finding with the highest priority
-	findingWithHighestPriority := interfaces.GetFindingWithHighestPriority(detectedFindings)
-	output.AddFinding(findingWithHighestPriority)
+	// select the finding with the highest severity (and confidence)
+	output.AddFinding(interfaces.GetMostRelevantFinding(detectedFindings))
 	return nil
 }
 
@@ -61,12 +60,13 @@ func normalizePath(path string) string {
 	return strings.ReplaceAll(path, "\\", "/")
 }
 
-func createFinding(fileToCheck interfaces.LoadedFile, fileType string, priority interfaces.FindingPriority) interfaces.Finding {
+func createFinding(fileToCheck interfaces.LoadedFile, fileType string, severity interfaces.FindingSeverity, confidence interfaces.FindingConfidence) interfaces.Finding {
 	return &interfaces.FindingInstance{
 		File:                    fileToCheck,
 		Name:                    "Interesting File Name: " + fileType,
 		ContainsValue:           false,
 		IsCompleteFileImportant: true,
-		Priority:                priority,
+		Severity:                severity,
+		Confidence:              confidence,
 	}
 }

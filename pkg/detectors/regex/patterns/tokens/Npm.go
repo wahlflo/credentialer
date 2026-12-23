@@ -8,7 +8,7 @@ import (
 )
 
 func NpmAccessToken() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern("npm - Access Token", interfaces.FindingPriorityHigh)
+	pattern := patterns.NewSimpleRegexPattern("npm - Access Token", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
 	pattern.AddKeywords("npm_")
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("npm_[a-zA-Z0-9]{36}"), 0)
 	// npm tokens use the same checksum format as classic GitHub tokens
