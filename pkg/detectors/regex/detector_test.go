@@ -134,6 +134,8 @@ func corpus() string {
 		"PM" + "AK-" + strings.Repeat("0123456789abcdef", 2)[:24] + "-" + strings.Repeat("0123456789abcdef", 4)[:34],
 		"li" + "n_api_" + strings.Repeat("aB3xY9Zq", 5),
 		"NR" + "AK-" + strings.Repeat("A1B2C3Z9", 3) + "XY7",
+		"sn" + "trys_" + strings.Repeat("eyJpYXQiOjE2+/=_", 5),
+		"sn" + "tryu_" + strings.Repeat("0123456789abcdef", 4),
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

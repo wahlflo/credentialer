@@ -99,6 +99,8 @@ any obvious false positives if necessary
     - Postman - API Key
     - PyPi - Authentication Token
     - SendGrid - API Key
+    - Sentry - Organization Auth Token
+    - Sentry - User Auth Token
     - Shopify - Access Token
     - Slack - App-Level Token
     - Slack - OAuth v2 Bot Access Token
