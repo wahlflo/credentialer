@@ -144,6 +144,8 @@ func corpus() string {
 		"sb" + "p_" + strings.Repeat("0123456789abcdef", 4)[:40],
 		"dp" + ".pt." + strings.Repeat("aB3xY9Zq", 5),
 		"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c", // public example from jwt.io
+		"dp.st." + "dev." + strings.Repeat("aB3xY9Zq", 5),
+		"dp.said." + strings.Repeat("aB3xY9Zq", 5),
 	}
 	return strings.Join(lines, "\n") + "\n"
 }
