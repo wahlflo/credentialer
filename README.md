@@ -93,6 +93,7 @@ any obvious false positives if necessary
     - Linear - API Key
     - MailChimp - Access Token
     - Mailgun - Access Token
+    - New Relic - User API Key
     - npm - Access Token
     - OpenAI - API Key
     - Postman - API Key
