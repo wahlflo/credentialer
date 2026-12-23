@@ -106,6 +106,13 @@ func corpus() string {
 		"sk-ant-" + "admin01-" + strings.Repeat("aB3", 31) + "AA",
 		"sk-" + "proj-" + strings.Repeat("aB3_-x", 26),
 		"sk-" + strings.Repeat("aB3Zq", 4) + "T3Blbk" + "FJ" + strings.Repeat("9xY0w", 4),
+		"gl" + "rt-" + strings.Repeat("aB3_-", 4),
+		"GR" + "1348941" + strings.Repeat("aB3_-", 4),
+		"gl" + "dt-" + strings.Repeat("aB3_-", 4),
+		"gl" + "ft-" + strings.Repeat("aB3_-", 4),
+		"gl" + "soat-" + strings.Repeat("aB3_-", 4),
+		"gl" + "ptt-" + strings.Repeat("0123456789abcdef", 3)[:40],
+		"gl" + "cbt-" + "64" + "_" + strings.Repeat("aB3_-", 4),
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

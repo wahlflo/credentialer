@@ -68,8 +68,15 @@ any obvious false positives if necessary
     - GitHub - App user-to-server Token
     - GitHub - App server-to-server Token
     - GitHub - App refresh token
+    - GitLab - CI Build Token
+    - GitLab - Deploy Token
+    - GitLab - Feed Token
     - GitLab - Personal Access Tokens
     - GitLab - CI/CD Job Token
+    - GitLab - Pipeline Trigger Token
+    - GitLab - Runner Authentication Token
+    - GitLab - Runner Registration Token
+    - GitLab - SCIM OAuth Token
     - Google Cloud - API Key
     - MailChimp - Access Token
     - Mailgun - Access Token
