@@ -90,6 +90,7 @@ any obvious false positives if necessary
     - npm - Access Token
     - OpenAI - API Key
     - PyPi - Authentication Token
+    - SendGrid - API Key
     - Slack - App-Level Token
     - Slack - OAuth v2 Bot Access Token
     - Slack - OAuth v2 User Access Token
