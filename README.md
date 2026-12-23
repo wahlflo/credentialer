@@ -80,6 +80,7 @@ any obvious false positives if necessary
     - GitLab - Runner Registration Token
     - GitLab - SCIM OAuth Token
     - Google Cloud - API Key
+    - Google Cloud - OAuth Client Secret
     - MailChimp - Access Token
     - Mailgun - Access Token
     - npm - Access Token
