@@ -92,6 +92,7 @@ any obvious false positives if necessary
     - OpenAI - API Key
     - PyPi - Authentication Token
     - SendGrid - API Key
+    - Shopify - Access Token
     - Slack - App-Level Token
     - Slack - OAuth v2 Bot Access Token
     - Slack - OAuth v2 User Access Token
