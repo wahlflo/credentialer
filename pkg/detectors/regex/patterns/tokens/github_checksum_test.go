@@ -53,13 +53,14 @@ func Test_GitHub_quality_check_keeps_valid_tokens(t *testing.T) {
 	require.Equal(t, "GitHub - Personal Access Token", finding.GetName())
 }
 
-func Test_GitHub_quality_check_downgrades_invalid_checksum(t *testing.T) {
-	token := "ghp_" + strings.Repeat("x", 36)
-	finding := performGitHubQualityCheck(GitHubPersonalAccessToken().GetPatternName(), token)
-	require.NotNil(t, finding)
-	require.Equal(t, interfaces.FindingPriorityLow, finding.GetFindingPriority())
-	require.Equal(t, "GitHub - Personal Access Token (invalid checksum, probably a placeholder)", finding.GetName())
-	require.Equal(t, token, finding.GetValue())
+func Test_GitHub_quality_check_drops_invalid_checksum(t *testing.T) {
+	for _, token := range []string{
+		"ghp_" + strings.Repeat("x", 36),            // placeholder
+		"ghp_" + strings.Repeat("a", 30) + "1yLcDC", // wrong checksum
+		"ghp_" + strings.Repeat("A1b2C3", 6),        // fake token in documentation
+	} {
+		require.Nil(t, performGitHubQualityCheck(GitHubPersonalAccessToken().GetPatternName(), token), token)
+	}
 }
 
 func Test_all_classic_GitHub_patterns_validate_checksum(t *testing.T) {
@@ -74,7 +75,7 @@ func Test_all_classic_GitHub_patterns_validate_checksum(t *testing.T) {
 		valid := interfaces.FindingInstance{Value: prefix + entropy + "1yLcDB", Priority: interfaces.FindingPriorityHigh}
 		require.Equal(t, interfaces.FindingPriorityHigh, pattern.PerformQualityCheck(valid, nil, nil).GetFindingPriority(), prefix)
 		invalid := interfaces.FindingInstance{Value: prefix + entropy + "000000", Priority: interfaces.FindingPriorityHigh}
-		require.Equal(t, interfaces.FindingPriorityLow, pattern.PerformQualityCheck(invalid, nil, nil).GetFindingPriority(), prefix)
+		require.Nil(t, pattern.PerformQualityCheck(invalid, nil, nil), prefix)
 	}
 }
 

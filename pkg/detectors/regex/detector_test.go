@@ -81,11 +81,11 @@ func corpus() string {
 		"AWS_ACCESS_KEY_ID=" + "AKIA" + "IOSFODNN7EXAMPLE",
 		`aws_secret = "` + strings.Repeat("wJalrXUtnFEMI/K7MDENG", 2)[:40] + `"`,
 		"access_token=" + "EAACEdEose0cBA" + "NTYM3rlcZAFmfpoXBtde2qTs8RlXlu18JoLANzBZBAr1kRiBhS4ukg9sPAdZAIQgZCzGaOAA3fKrcZBvpdFihFZ&lim",
-		"ghp_" + strings.Repeat("A1b2C3", 6),
-		"gho_" + strings.Repeat("A1b2C3", 6),
-		"ghu_" + strings.Repeat("A1b2C3", 6),
-		"ghs_" + strings.Repeat("A1b2C3", 6),
-		"ghr_" + strings.Repeat("A1b2C3", 6),
+		"ghp_" + strings.Repeat("A1b2C3", 5) + "1vFUtT", // valid checksum
+		"gho_" + strings.Repeat("A1b2C3", 5) + "1vFUtT", // valid checksum
+		"ghu_" + strings.Repeat("A1b2C3", 5) + "1vFUtT", // valid checksum
+		"ghs_" + strings.Repeat("A1b2C3", 5) + "1vFUtT", // valid checksum
+		"ghr_" + strings.Repeat("A1b2C3", 5) + "1vFUtT", // valid checksum
 		"glpat-" + "sTcw8wx5hh7LpUusAkVh",
 		"gljob-" + "sTcw8wx5hh7LpUusAkVh",
 		"AIza" + "SyAxGxV2ApArc3rtM3WgYk0_wEaQx_wdOOg",
@@ -259,4 +259,12 @@ func Test_detector_is_safe_for_concurrent_use(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+func Test_tokens_with_invalid_checksum_are_not_reported(t *testing.T) {
+	valid := "ghp_" + strings.Repeat("A1b2C3", 5) + "1vFUtT"
+	placeholder := "ghp_" + strings.Repeat("x", 36)
+	npmPlaceholder := "npm" + "_" + strings.Repeat("x", 36)
+	result := findings(NewRegexDetector(), valid+"\n"+placeholder+"\n"+npmPlaceholder+"\n")
+	require.Equal(t, []string{"GitHub - Personal Access Token | " + valid}, result)
 }

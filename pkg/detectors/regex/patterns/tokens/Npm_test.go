@@ -39,7 +39,5 @@ func Test_NpmAccessToken_checksum(t *testing.T) {
 	require.Equal(t, interfaces.FindingPriorityHigh, pattern.PerformQualityCheck(valid, nil, nil).GetFindingPriority())
 
 	invalid := interfaces.FindingInstance{Name: pattern.GetPatternName(), Value: "npm" + "_" + strings.Repeat("x", 36), Priority: interfaces.FindingPriorityHigh}
-	finding := pattern.PerformQualityCheck(invalid, nil, nil)
-	require.Equal(t, interfaces.FindingPriorityLow, finding.GetFindingPriority())
-	require.Equal(t, "npm - Access Token (invalid checksum, probably a placeholder)", finding.GetName())
+	require.Nil(t, pattern.PerformQualityCheck(invalid, nil, nil))
 }
