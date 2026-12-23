@@ -90,6 +90,7 @@ any obvious false positives if necessary
     - HashiCorp Vault - Batch Token
     - HashiCorp Vault - Service Token
     - Hugging Face - Access Token
+    - Linear - API Key
     - MailChimp - Access Token
     - Mailgun - Access Token
     - npm - Access Token
