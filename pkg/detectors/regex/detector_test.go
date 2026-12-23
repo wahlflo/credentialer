@@ -131,6 +131,7 @@ func corpus() string {
 		"AT" + "ATT3" + strings.Repeat("xFf_9-", 30) + "aB3=Cd",
 		"gl" + "sa_" + strings.Repeat("aB3xY9Zq", 4) + "_" + "0a1b2c3d",
 		"gl" + "c_" + strings.Repeat("eyJvIjoiMTIz", 8) + "==",
+		"PM" + "AK-" + strings.Repeat("0123456789abcdef", 2)[:24] + "-" + strings.Repeat("0123456789abcdef", 4)[:34],
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

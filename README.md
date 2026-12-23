@@ -94,6 +94,7 @@ any obvious false positives if necessary
     - Mailgun - Access Token
     - npm - Access Token
     - OpenAI - API Key
+    - Postman - API Key
     - PyPi - Authentication Token
     - SendGrid - API Key
     - Shopify - Access Token
