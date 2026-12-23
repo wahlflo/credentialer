@@ -25,10 +25,12 @@ func (output *outputJson) Start() {
 }
 
 func (output *outputJson) PrintoutFinding(finding interfaces.Finding) {
-	jsonMap := map[string]string{
-		"name":      finding.GetName(),
-		"file_path": finding.GetFile().GetFilepath(),
-		"priority":  finding.GetFindingPriority().ToString(),
+	jsonMap := map[string]any{
+		"name":       finding.GetName(),
+		"file_path":  finding.GetFile().GetFilepath(),
+		"severity":   finding.GetSeverity().ToString(),
+		"confidence": finding.GetConfidence().ToString(),
+		"risk_score": interfaces.GetRiskScore(finding),
 	}
 
 	if finding.GetContainsValue() {

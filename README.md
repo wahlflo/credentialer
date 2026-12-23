@@ -59,7 +59,7 @@ any obvious false positives if necessary
     - SHA526
   - Private Key Files:
     - in XML format, in PEM format and Putty format
-    - detection and finding prioritization depending on encryption of private key
+    - detection and finding severity depending on encryption of private key
   - Public Keys
     - which are itself not a security issue but good information together with leaked private keys
   - Detections of hardcoded Tokens:
@@ -140,7 +140,7 @@ any obvious false positives if necessary
     - Telegram - Bot Authentication Token
     - Terraform Cloud / HCP Terraform - API Token
     - Twilio - API Key
-  - JSON Web Tokens (JWT): reported with priority `low`, issuer and expiration date are added to the finding name
+  - JSON Web Tokens (JWT): reported with severity `low`, issuer and expiration date are added to the finding name
   - Checksum validation: classic GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`) and npm tokens (`npm_`) contain a CRC32 checksum. Tokens with an invalid checksum (e.g. placeholders in documentation) are not reported.
 
 ### Something missing?
@@ -183,6 +183,10 @@ Usage of credentialer.bin:
         scan the content of archives (zip, 7z, tar, gz, bz2, xz), password protected archives are skipped
   -llm string
         which large language model should be used for fine tuning, possible options: [none, ollama], default is none (default "none")
+  -min-confidence string
+        only report findings with at least this confidence (how likely a finding is a true positive) [low, medium, high] (default "low")
+  -min-severity string
+        only report findings with at least this severity (how critical a finding is) [low, medium, high] (default "low")
   -no-color
         don't use ANSI escape color codes in output
   -o string
@@ -227,9 +231,36 @@ credentialer.exe -i repo -inspect-archives
   at most ``-archive-max-total-size`` MB (default 4096) are decompressed per archive.
 - ``-ignore-ext`` also applies to files within archives.
 
+### Severity and Confidence
+Every finding is rated with two values, each ``low``, ``medium`` or ``high``:
+- **Severity**: how critical the finding is if it is a true positive, e.g. ``high`` for an unencrypted private key or an API token,
+  ``medium`` for password hashes or encrypted password vaults and ``low`` for public keys, encrypted private keys or JWTs.
+- **Confidence**: how likely the finding is a true positive. Patterns which match a unique structure get a ``high`` confidence,
+  e.g. tokens with a fixed prefix like ``ghp_`` or ``sk_live_``, tokens with a valid checksum or private key headers.
+  Generic patterns which easily match other values get a ``low`` confidence, e.g. the AWS secret key (any quoted string with 40 characters),
+  credential assignments like ``password = ...``, URIs with credentials or file names containing ``password``.
+
+- **Risk Score**: ``severity * confidence`` (1 to 9), it determines the color of a finding on the console:
+  red for a high risk (6, 9), magenta for a medium risk (3, 4) and yellow for a low risk (1, 2).
+
+| Severity \ Confidence | low | medium | high |
+|-----------------------|-----|--------|------|
+| high                  | 3   | 6      | 9    |
+| medium                | 2   | 4      | 6    |
+| low                   | 1   | 2      | 3    |
+
+Use ``-min-severity`` and ``-min-confidence`` to only report findings reaching these levels (default ``low``: everything is reported):
+```
+credentialer.exe -i repo -min-confidence medium
+credentialer.exe -i repo -min-severity high -min-confidence high
+```
+
 ### Output Formats
 Multiple output formats are supported: ``text``, ``json`` and ``csv``. The default is ``text`` which is ideal
 if there are not many findings, and you want to view the findings on the console.
+The ``csv`` output has the columns ``severity,confidence,risk_score,finding,value,location`` and is quoted according to RFC 4180
+(fields containing commas, quotes or line breaks are enclosed in quotes, quotes are doubled), so values can contain any character.
+Colors are only used on the console, files written with ``-o`` never contain color codes.
 Use the ``json`` or ``csv`` option to output the findings in a way you can process and filter them easily
 after the scan finished.
 
@@ -245,13 +276,17 @@ Scan a directory and print out the findings on stdout
 [+] loading files which should be scanned finished
 -----------------------------------
 New Finding: AWS - Secret Key
-Priority: high
+Severity: high
+Confidence: low
+Risk Score: 3
 Value: wahlflo/credentialer/pkg/detectors/regex
 Location: pkg\detectors\loading_basic_detectors.go
 -----------------------------------
 -----------------------------------
 New Finding: Hardcoded MySql password parameter
-Priority: high
+Severity: high
+Confidence: medium
+Risk Score: 6
 Value: mysql -u username -p"password"
 Location: pkg\detectors\regex\patterns\command_line_parameters\mysql_test.go
 -----------------------------------
@@ -274,9 +309,9 @@ Scan a directory and write logs to files:
 [+] finished scanning
 [+] terminating
 > cat success.txt
-{"file_path":"pkg\\detectors\\regex\\patterns\\command_line_parameters\\curl_test.go","name":"Hardcoded MySql password parameter","priority":"high","value":"curl -u username:password https://example.com"}
-{"file_path":"pkg\\detectors\\regex\\patterns\\command_line_parameters\\curl_test.go","name":"Hardcoded MySql password parameter","priority":"high","value":"curl -u username:password https://example.com\","}
-{"file_path":"pkg\\detectors\\regex\\patterns\\password_hashes\\BCrypt.go","name":"AWS - Secret Key","priority":"high","value":"wahlflo/credentialer/pkg/detectors/regex"}
+{"confidence":"medium","file_path":"pkg\\detectors\\regex\\patterns\\command_line_parameters\\curl_test.go","name":"Hardcoded MySql password parameter","risk_score":6,"severity":"high","value":"curl -u username:password https://example.com"}
+{"confidence":"medium","file_path":"pkg\\detectors\\regex\\patterns\\command_line_parameters\\curl_test.go","name":"Hardcoded MySql password parameter","risk_score":6,"severity":"high","value":"curl -u username:password https://example.com\","}
+{"confidence":"low","file_path":"pkg\\detectors\\regex\\patterns\\password_hashes\\BCrypt.go","name":"AWS - Secret Key","risk_score":3,"severity":"high","value":"wahlflo/credentialer/pkg/detectors/regex"}
 ...
 ```
 

@@ -235,7 +235,7 @@ func Test_empty_and_binary_files(t *testing.T) {
 func Test_add_pattern_does_not_modify_basic_patterns(t *testing.T) {
 	numberOfBasicPatterns := len(BasicPattern)
 	detector := NewRegexDetector()
-	detector.AddPattern(patterns.NewSimpleRegexPattern("custom", interfaces.FindingPriorityLow))
+	detector.AddPattern(patterns.NewSimpleRegexPattern("custom", interfaces.FindingSeverityLow, interfaces.FindingConfidenceLow))
 	require.Len(t, BasicPattern, numberOfBasicPatterns)
 	require.Len(t, NewRegexDetector().patterns, numberOfBasicPatterns)
 }
@@ -250,8 +250,11 @@ func (customPattern) GetMatches(_ string, file []byte) []string {
 	}
 	return nil
 }
-func (customPattern) GetFindingPriority() interfaces.FindingPriority {
-	return interfaces.FindingPriorityLow
+func (customPattern) GetSeverity() interfaces.FindingSeverity {
+	return interfaces.FindingSeverityLow
+}
+func (customPattern) GetConfidence() interfaces.FindingConfidence {
+	return interfaces.FindingConfidenceLow
 }
 func (customPattern) PerformQualityCheck(f interfaces.Finding, _ interfaces.LoadedFile, _ interfaces.LlmConnector) interfaces.Finding {
 	return f
@@ -260,7 +263,7 @@ func (customPattern) PerformQualityCheck(f interfaces.Finding, _ interfaces.Load
 func Test_patterns_without_keywords_are_always_evaluated(t *testing.T) {
 	detector := &Detector{}
 	detector.AddPattern(customPattern{})
-	detector.AddPattern(patterns.NewSimpleRegexPattern("custom without keywords and expressions", interfaces.FindingPriorityLow))
+	detector.AddPattern(patterns.NewSimpleRegexPattern("custom without keywords and expressions", interfaces.FindingSeverityLow, interfaces.FindingConfidenceLow))
 	require.Equal(t, []string{"custom | needle"}, findings(detector, "a needle in a haystack"))
 }
 

@@ -8,8 +8,9 @@ import (
 
 func createTestFinding(match string) interfaces.FindingInstance {
 	return interfaces.FindingInstance{
-		Value:    match,
-		Priority: interfaces.FindingPriorityHigh,
+		Value:      match,
+		Severity:   interfaces.FindingSeverityHigh,
+		Confidence: interfaces.FindingConfidenceHigh,
 	}
 }
 
@@ -29,7 +30,7 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
 	matches := pattern.GetMatches("", []byte(testContent))
 	require.Equal(t, 1, len(matches))
 
-	privateKeysEnsureProperPriority(t, testContent, interfaces.FindingPriorityHigh)
+	privateKeysEnsureProperSeverity(t, testContent, interfaces.FindingSeverityHigh)
 }
 
 func Test_private_key_pkcs1_rsa_encrypted(t *testing.T) {
@@ -51,7 +52,7 @@ pY8rMoBXqgm9hC5JsXzn6Z6X1kpGFhDjkNSdzx4jYzw=
 	matches := pattern.GetMatches("", []byte(testContent))
 	require.Equal(t, 1, len(matches))
 
-	privateKeysEnsureProperPriority(t, testContent, interfaces.FindingPriorityInformative)
+	privateKeysEnsureProperSeverity(t, testContent, interfaces.FindingSeverityLow)
 }
 
 func Test_private_key_pkcs8(t *testing.T) {
@@ -71,7 +72,7 @@ BVl433tgTTQ=
 	matches := pattern.GetMatches("", []byte(testContent))
 	require.Equal(t, 1, len(matches))
 
-	privateKeysEnsureProperPriority(t, testContent, interfaces.FindingPriorityHigh)
+	privateKeysEnsureProperSeverity(t, testContent, interfaces.FindingSeverityHigh)
 }
 
 func Test_private_key_pkcs8_encrypted(t *testing.T) {
@@ -93,7 +94,7 @@ o2UiZsxgoMYuq02T07DOknc=
 	matches := pattern.GetMatches("", []byte(testContent))
 	require.Equal(t, 1, len(matches))
 
-	privateKeysEnsureProperPriority(t, testContent, interfaces.FindingPriorityInformative)
+	privateKeysEnsureProperSeverity(t, testContent, interfaces.FindingSeverityLow)
 }
 
 func Test_private_key_openssh(t *testing.T) {
@@ -114,9 +115,9 @@ LWdlbmVyYXRlZC1rZXkBAgME
 	matches := pattern.GetMatches("", []byte(testContent))
 	require.Equal(t, 1, len(matches))
 
-	require.Equal(t, privateKeyQualityCheck(createTestFinding(testContent), nil, nil).GetFindingPriority(), interfaces.FindingPriorityHigh)
+	require.Equal(t, interfaces.FindingSeverityHigh, privateKeyQualityCheck(createTestFinding(testContent), nil, nil).GetSeverity())
 
-	privateKeysEnsureProperPriority(t, testContent, interfaces.FindingPriorityHigh)
+	privateKeysEnsureProperSeverity(t, testContent, interfaces.FindingSeverityHigh)
 }
 
 func Test_private_key_openssh_encrypted(t *testing.T) {
@@ -137,14 +138,13 @@ qmrujXsdNGHAGaHCLD5TQLOn3ZBpEzfLBLcOka89zUAs+JDfHOB/UJ3T1raVNriM3Gc=
 	matches := pattern.GetMatches("", []byte(testContent))
 	require.Equal(t, 1, len(matches))
 
-	privateKeysEnsureProperPriority(t, testContent, interfaces.FindingPriorityInformative)
+	privateKeysEnsureProperSeverity(t, testContent, interfaces.FindingSeverityLow)
 }
 
-func privateKeysEnsureProperPriority(t *testing.T, testData string, priority interfaces.FindingPriority) {
-	finding := interfaces.FindingInstance{
-		Value:    testData,
-		Priority: interfaces.FindingPriorityHigh,
-	}
-
-	require.Equal(t, priority, privateKeyQualityCheck(finding, nil, nil).GetFindingPriority())
+func privateKeysEnsureProperSeverity(t *testing.T, testData string, severity interfaces.FindingSeverity) {
+	finding := createTestFinding(testData)
+	checked := privateKeyQualityCheck(finding, nil, nil)
+	require.Equal(t, severity, checked.GetSeverity())
+	// encrypted or not, the match is a private key
+	require.Equal(t, interfaces.FindingConfidenceHigh, checked.GetConfidence())
 }

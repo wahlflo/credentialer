@@ -7,10 +7,10 @@ import (
 )
 
 func Test_ssh_private_key_files_positive(t *testing.T) {
-	requireFindingForPath(t, "/home/user/.ssh/id_rsa", "SSH private key", interfaces.FindingPriorityHigh)
-	requireFindingForPath(t, "/home/user/.ssh/id_ed25519", "SSH private key", interfaces.FindingPriorityHigh)
-	requireFindingForPath(t, "/home/user/.ssh/id_ecdsa_sk", "SSH private key", interfaces.FindingPriorityHigh)
-	requireFindingForPath(t, "C:/Users/user/.ssh/id_dsa", "SSH private key", interfaces.FindingPriorityHigh)
+	requireFindingForPath(t, "/home/user/.ssh/id_rsa", "SSH private key", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
+	requireFindingForPath(t, "/home/user/.ssh/id_ed25519", "SSH private key", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
+	requireFindingForPath(t, "/home/user/.ssh/id_ecdsa_sk", "SSH private key", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
+	requireFindingForPath(t, "C:/Users/user/.ssh/id_dsa", "SSH private key", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
 }
 
 func Test_ssh_private_key_files_negative(t *testing.T) {

@@ -228,5 +228,6 @@ func Test_GitLab_documented_prefixes(t *testing.T) {
 		require.Empty(t, pattern().GetMatches("", []byte(prefix+body[:19])), prefix)
 		require.Empty(t, pattern().GetMatches("", []byte("x"+token)), prefix)
 	}
-	require.Equal(t, interfaces.FindingPriorityMedium, GitLabFeatureFlagsClientToken().GetFindingPriority())
+	require.Equal(t, interfaces.FindingSeverityMedium, GitLabFeatureFlagsClientToken().GetSeverity())
+	require.Equal(t, interfaces.FindingConfidenceHigh, GitLabFeatureFlagsClientToken().GetConfidence())
 }

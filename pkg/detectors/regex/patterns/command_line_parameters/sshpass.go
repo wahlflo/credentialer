@@ -7,7 +7,7 @@ import (
 )
 
 func HardcodedPasswordParameterInSshpass() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern("Hardcoded sshpass password parameter", interfaces.FindingPriorityHigh)
+	pattern := patterns.NewSimpleRegexPattern("Hardcoded sshpass password parameter", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceMedium)
 	pattern.AddKeywords("sshpass")
 	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(sshpass\\s+-p\\s+\".{3,250}\")(\\W|$)"), 2)
 	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(sshpass\\s+-p\\s+'.{3,250}')(\\W|$)"), 2)

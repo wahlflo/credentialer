@@ -8,7 +8,7 @@ import (
 )
 
 func DopplerToken() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern("Doppler - Token", interfaces.FindingPriorityHigh)
+	pattern := patterns.NewSimpleRegexPattern("Doppler - Token", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
 	pattern.AddKeywords("dp.pt.", "dp.st.", "dp.sa.", "dp.said.", "dp.ct.", "dp.scim.", "dp.audit.")
 	// formats from https://docs.doppler.com/reference/auth-token-formats
 	// service tokens can contain the name of the environment, e.g. dp.st.dev.<random>

@@ -107,7 +107,7 @@ func Test_Azure_storage_emulator_key_is_not_reported(t *testing.T) {
 	emulator := "AccountName=devstoreaccount1;AccountKey=" + azureStorageEmulatorKey
 	matches := pattern.GetMatches("", []byte("UseDevelopmentStorage=false;"+emulator+";"))
 	require.Equal(t, []string{emulator}, matches)
-	finding := interfaces.FindingInstance{Name: pattern.GetPatternName(), Value: emulator, ContainsValue: true, Priority: pattern.GetFindingPriority()}
+	finding := interfaces.FindingInstance{Name: pattern.GetPatternName(), Value: emulator, ContainsValue: true, Severity: pattern.GetSeverity(), Confidence: pattern.GetConfidence()}
 	require.Nil(t, pattern.PerformQualityCheck(finding, nil, nil))
 
 	real := "AccountName=mystorage;AccountKey=" + strings.Repeat("aB3+", 21) + "aB==" // 86 characters + ==

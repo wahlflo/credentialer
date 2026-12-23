@@ -15,15 +15,20 @@ type SimpleRegexPattern struct {
 	RegexPattern []*RegexExpression
 	Keywords     []string
 	PatternName  string
-	Priority     interfaces.FindingPriority
+	Severity     interfaces.FindingSeverity
+	Confidence   interfaces.FindingConfidence
 	QualityCheck func(originalFinding interfaces.Finding, fileToCheck interfaces.LoadedFile, llm interfaces.LlmConnector) interfaces.Finding
 }
 
-func NewSimpleRegexPattern(patternName string, priority interfaces.FindingPriority) *SimpleRegexPattern {
+// NewSimpleRegexPattern creates a pattern whose findings get the given severity (how critical a true
+// positive is) and confidence (how likely a match is a true positive: high for unique structures like
+// fixed prefixes or checksums, low for generic expressions which often match non-secrets).
+func NewSimpleRegexPattern(patternName string, severity interfaces.FindingSeverity, confidence interfaces.FindingConfidence) *SimpleRegexPattern {
 	return &SimpleRegexPattern{
 		RegexPattern: make([]*RegexExpression, 0),
 		PatternName:  patternName,
-		Priority:     priority,
+		Severity:     severity,
+		Confidence:   confidence,
 		QualityCheck: nil,
 	}
 }
@@ -130,8 +135,12 @@ func findAllWithWordBoundaries(expression *regexp.Regexp, file []byte) [][]int {
 	return result
 }
 
-func (pattern *SimpleRegexPattern) GetFindingPriority() interfaces.FindingPriority {
-	return pattern.Priority
+func (pattern *SimpleRegexPattern) GetSeverity() interfaces.FindingSeverity {
+	return pattern.Severity
+}
+
+func (pattern *SimpleRegexPattern) GetConfidence() interfaces.FindingConfidence {
+	return pattern.Confidence
 }
 
 // FindAllFullMatches returns all complete matches (group 0) of the expression.

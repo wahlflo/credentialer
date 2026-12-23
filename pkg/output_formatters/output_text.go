@@ -1,8 +1,10 @@
 package output_formatters
 
 import (
-	"github.com/wahlflo/credentialer/pkg/interfaces"
 	"os"
+	"strconv"
+
+	"github.com/wahlflo/credentialer/pkg/interfaces"
 )
 
 type outputText struct {
@@ -21,13 +23,16 @@ func NewOutputText(file *os.File, useColor bool) interfaces.OutputFormatter {
 
 func (output *outputText) PrintoutFinding(finding interfaces.Finding) {
 	output.Log("-----------------------------------" + "\n")
-	output.LogWithColor(finding.GetFindingPriority(), "New Finding: "+finding.GetName()+"\n")
-	output.LogWithColor(finding.GetFindingPriority(), "Priority: "+finding.GetFindingPriority().ToString()+"\n")
+	riskScore := interfaces.GetRiskScore(finding)
+	output.LogWithColor(riskScore, "New Finding: "+finding.GetName()+"\n")
+	output.LogWithColor(riskScore, "Severity: "+finding.GetSeverity().ToString()+"\n")
+	output.LogWithColor(riskScore, "Confidence: "+finding.GetConfidence().ToString()+"\n")
+	output.LogWithColor(riskScore, "Risk Score: "+strconv.Itoa(int(riskScore))+"\n")
 
 	if finding.GetContainsValue() {
-		output.LogWithColor(finding.GetFindingPriority(), "Value: "+finding.GetValue()+"\n")
+		output.LogWithColor(riskScore, "Value: "+finding.GetValue()+"\n")
 	}
-	output.LogWithColor(finding.GetFindingPriority(), "Location: "+finding.GetFile().GetFilepath()+"\n")
+	output.LogWithColor(riskScore, "Location: "+finding.GetFile().GetFilepath()+"\n")
 	output.Log("-----------------------------------" + "\n")
 }
 

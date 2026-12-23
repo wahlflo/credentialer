@@ -8,7 +8,7 @@ import (
 )
 
 func NewRelicUserApiKey() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern("New Relic - User API Key", interfaces.FindingPriorityHigh)
+	pattern := patterns.NewSimpleRegexPattern("New Relic - User API Key", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
 	pattern.AddKeywords("nrak-")
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("NRAK-[A-Z0-9]{27}"), 0)
 	return pattern

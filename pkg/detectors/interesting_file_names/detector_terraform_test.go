@@ -7,9 +7,9 @@ import (
 )
 
 func Test_terraform_state_positive(t *testing.T) {
-	requireFindingForPath(t, "/infra/terraform.tfstate", "Terraform state", interfaces.FindingPriorityHigh)
-	requireFindingForPath(t, "/infra/terraform.tfstate.backup", "Terraform state", interfaces.FindingPriorityHigh)
-	requireFindingForPath(t, "/infra/prod.tfstate", "Terraform state", interfaces.FindingPriorityHigh)
+	requireFindingForPath(t, "/infra/terraform.tfstate", "Terraform state", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
+	requireFindingForPath(t, "/infra/terraform.tfstate.backup", "Terraform state", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
+	requireFindingForPath(t, "/infra/prod.tfstate", "Terraform state", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
 }
 
 func Test_terraform_state_negative(t *testing.T) {

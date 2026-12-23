@@ -8,7 +8,7 @@ import (
 )
 
 func ShopifyAccessToken() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern("Shopify - Access Token", interfaces.FindingPriorityHigh)
+	pattern := patterns.NewSimpleRegexPattern("Shopify - Access Token", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
 	pattern.AddKeywords("shpat_", "shpca_", "shppa_", "shpss_")
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("shp(?:at|ca|pa|ss)_[a-zA-Z0-9]{32,}"), 0)
 	return pattern

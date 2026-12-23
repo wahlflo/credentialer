@@ -45,6 +45,8 @@ type appOptions struct {
 	archiveMaxDepth                      int
 	archiveMaxEntrySizeInMB              int64
 	archiveMaxTotalSizeInMB              int64
+	minSeverity                          string
+	minConfidence                        string
 }
 
 const bytesPerMegabyte = 1024 * 1024
@@ -70,6 +72,8 @@ func (o *appOptions) parse() error {
 	flag.IntVar(&o.archiveMaxDepth, "archive-max-depth", defaultArchiveOptions.MaxDepth, "maximum nesting depth of archives within archives, requires -inspect-archives")
 	flag.Int64Var(&o.archiveMaxEntrySizeInMB, "archive-max-entry-size", defaultArchiveOptions.MaxEntrySize/bytesPerMegabyte, "maximum decompressed size in MB of a single file within an archive, larger files are skipped, requires -inspect-archives")
 	flag.Int64Var(&o.archiveMaxTotalSizeInMB, "archive-max-total-size", defaultArchiveOptions.MaxTotalSize/bytesPerMegabyte, "maximum decompressed size in MB which is read from one archive, protects against archive bombs, requires -inspect-archives")
+	flag.StringVar(&o.minSeverity, "min-severity", "low", "only report findings with at least this severity (how critical a finding is) [low, medium, high]")
+	flag.StringVar(&o.minConfidence, "min-confidence", "low", "only report findings with at least this confidence (how likely a finding is a true positive) [low, medium, high]")
 	flag.Parse()
 
 	outputFile, err := o.parseFindingDestination()
@@ -78,6 +82,9 @@ func (o *appOptions) parse() error {
 	}
 
 	if err := o.parseOutputFormatOption(outputFile); err != nil {
+		return err
+	}
+	if err := o.applyFindingFilter(); err != nil {
 		return err
 	}
 	if err := o.ensureThatOptionPathToDirectoryIsValid(); err != nil {
@@ -137,6 +144,23 @@ func (o *appOptions) parseOutputFormatOption(file *os.File) error {
 		break
 	default:
 		return errors.New("[!] invalid parameter for output: \"" + o.optionOutputFormat + "\"")
+	}
+	return nil
+}
+
+// applyFindingFilter wraps the output format so that only findings reaching
+// the minimum severity and confidence are reported.
+func (o *appOptions) applyFindingFilter() error {
+	minSeverity, err := interfaces.ParseFindingSeverity(o.minSeverity)
+	if err != nil {
+		return errors.New("[!] invalid parameter for -min-severity: \"" + o.minSeverity + "\", supported values are low, medium and high")
+	}
+	minConfidence, err := interfaces.ParseFindingConfidence(o.minConfidence)
+	if err != nil {
+		return errors.New("[!] invalid parameter for -min-confidence: \"" + o.minConfidence + "\", supported values are low, medium and high")
+	}
+	if minSeverity > interfaces.FindingSeverityLow || minConfidence > interfaces.FindingConfidenceLow {
+		o.parsedOutputFormat = output_formatters.NewFilteredOutput(o.parsedOutputFormat, minSeverity, minConfidence)
 	}
 	return nil
 }

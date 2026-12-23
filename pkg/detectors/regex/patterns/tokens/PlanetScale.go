@@ -8,7 +8,7 @@ import (
 )
 
 func PlanetScaleToken() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern("PlanetScale - Token", interfaces.FindingPriorityHigh)
+	pattern := patterns.NewSimpleRegexPattern("PlanetScale - Token", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
 	pattern.AddKeywords("pscale_tkn_", "pscale_pw_", "pscale_oauth_")
 	// only the prefix pscale_tkn_ (service tokens) is documented by PlanetScale
 	// (https://planetscale.com/docs/mcp/service-token), the length is not documented;

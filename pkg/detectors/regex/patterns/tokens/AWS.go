@@ -9,14 +9,14 @@ import (
 )
 
 func AwsAccessKeyId() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern("AWS - Access Key ID", interfaces.FindingPriorityHigh)
+	pattern := patterns.NewSimpleRegexPattern("AWS - Access Key ID", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceHigh)
 	pattern.AddKeywords("akia", "asia")
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("A[SK]IA[a-zA-Z0-9]{16}"), 0)
 	return pattern
 }
 
 func AwsSecretKey() patterns.Pattern {
-	pattern := patterns.NewSimpleRegexPattern("AWS - Secret Key", interfaces.FindingPriorityHigh)
+	pattern := patterns.NewSimpleRegexPattern("AWS - Secret Key", interfaces.FindingSeverityHigh, interfaces.FindingConfidenceLow)
 	// the AWS - Secret Key is hard to match as it follows no specific pattern
 	// to reduce false positives the value has to be surrounded by " or '
 	// or on the right side of an assignment operator : or =
