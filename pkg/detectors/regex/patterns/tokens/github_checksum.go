@@ -40,8 +40,12 @@ func encodeBase62(value uint32, width int) string {
 
 // qualityCheckGitHubChecksum drops tokens with an invalid checksum: they are placeholders or
 // fake tokens (e.g. in documentation or tests) and can not be used to authenticate.
+// Only tokens in the current format (40 characters) are validated: GitHub announced that tokens
+// may get longer (up to 255 characters) and installation tokens can be JWTs (ghs_<APPID>_<JWT>).
+// For these formats the checksum is not documented, so they are always reported.
 func qualityCheckGitHubChecksum(originalFinding interfaces.Finding, _ interfaces.LoadedFile, _ interfaces.LlmConnector) interfaces.Finding {
-	if hasValidGitHubChecksum(originalFinding.GetValue()) {
+	value := originalFinding.GetValue()
+	if len(value) != gitHubTokenPrefixLength+gitHubTokenEntropyLength+gitHubChecksumLength || hasValidGitHubChecksum(value) {
 		return originalFinding
 	}
 	return nil

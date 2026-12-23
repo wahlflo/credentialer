@@ -2,6 +2,8 @@ package tokens
 
 import (
 	"github.com/stretchr/testify/require"
+	"github.com/wahlflo/credentialer/pkg/detectors/regex/patterns"
+	"github.com/wahlflo/credentialer/pkg/interfaces"
 	"strings"
 	"testing"
 )
@@ -40,8 +42,9 @@ func Test_GitLabPersonalAccessToken_positive_3(t *testing.T) {
 
 func Test_GitLabPersonalAccessToken_negative(t *testing.T) {
 	testContent := `
-glpat-sTcw8wx5hh7LpUusAkVhTooLONG
 glpat-SNixgZ5e6NWeo1Wwgas
+xglpat-SNixgZ5e6NWeo1Wwga11
+GLPAT-SNixgZ5e6NWeo1Wwga11
 `
 	pattern := GitLabPersonalAccessToken()
 	matches := pattern.GetMatches("", []byte(testContent))
@@ -165,9 +168,8 @@ func Test_GitLabPipelineTriggerToken_positive(t *testing.T) {
 
 func Test_GitLabPipelineTriggerToken_negative(t *testing.T) {
 	for _, content := range []string{
-		"gl" + "ptt-" + strings.Repeat("0123456789abcdef", 3)[:39],
-		"gl" + "ptt-" + strings.Repeat("0123456789abcdef", 3)[:41],
-		"gl" + "ptt-" + strings.Repeat("0123456789ABCDEF", 3)[:40],
+		"gl" + "ptt-" + strings.Repeat("0123456789abcdef", 3)[:19],
+		"xgl" + "ptt-" + strings.Repeat("0123456789abcdef", 3)[:40],
 	} {
 		require.Empty(t, GitLabPipelineTriggerToken().GetMatches("", []byte(content)), content)
 	}
@@ -185,9 +187,46 @@ func Test_GitLabCiBuildToken_positive(t *testing.T) {
 
 func Test_GitLabCiBuildToken_negative(t *testing.T) {
 	for _, content := range []string{
-		"gl" + "cbt-" + "64" + "_" + strings.Repeat("a", 19),
-		"gl" + "cbt-" + "xyz" + "_" + strings.Repeat("a", 20),
+		"gl" + "cbt-" + "64" + "_" + strings.Repeat("a", 16),
+		"gl" + "cbt-" + "64" + "_" + "...",
 	} {
 		require.Empty(t, GitLabCiBuildToken().GetMatches("", []byte(content)), content)
 	}
+}
+
+func Test_GitLab_length_is_not_documented(t *testing.T) {
+	for _, token := range []string{
+		"gl" + "pat-" + "sTcw8wx5hh7LpUusAkVhTooLONG",
+		"gl" + "pat-" + strings.Repeat("aB3_-", 6) + ".01." + "0w1a2b3c4", // routable token with dots
+		"gl" + "ptt-" + strings.Repeat("0123456789ABCDEF", 3)[:41],
+	} {
+		var matches []string
+		for _, pattern := range []func() patterns.Pattern{GitLabPersonalAccessToken, GitLabPipelineTriggerToken} {
+			matches = append(matches, pattern().GetMatches("", []byte("TOKEN="+token+"\n"))...)
+		}
+		require.Equal(t, []string{token}, matches, token)
+	}
+}
+
+func Test_GitLab_documented_prefixes(t *testing.T) {
+	body := strings.Repeat("aB3_-", 5)
+	for prefix, pattern := range map[string]func() patterns.Pattern{
+		"glrt-":    GitLabRunnerAuthenticationToken,
+		"glrtr-":   GitLabRunnerAuthenticationToken,
+		"gloas-":   GitLabOAuthApplicationSecret,
+		"gljsrt-":  GitLabJobScopedRunnerToken,
+		"glimt-":   GitLabIncomingMailToken,
+		"glagent-": GitLabAgentForKubernetesToken,
+		"glwt-":    GitLabWorkspaceToken,
+		"glffct-":  GitLabFeatureFlagsClientToken,
+		"glhcat-":  GitLabHealthCheckAccessToken,
+	} {
+		token := prefix + body
+		for _, content := range []string{token, "KEY=" + token + "\n", "x = \"" + token + "\"\r\n", "'" + token + "'"} {
+			require.Equal(t, []string{token}, pattern().GetMatches("", []byte(content)), content)
+		}
+		require.Empty(t, pattern().GetMatches("", []byte(prefix+body[:19])), prefix)
+		require.Empty(t, pattern().GetMatches("", []byte("x"+token)), prefix)
+	}
+	require.Equal(t, interfaces.FindingPriorityMedium, GitLabFeatureFlagsClientToken().GetFindingPriority())
 }

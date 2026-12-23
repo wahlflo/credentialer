@@ -20,3 +20,12 @@ func SentryUserToken() patterns.Pattern {
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("sntryu_[a-f0-9]{64}"), 0)
 	return pattern
 }
+
+// SentryServiceAccountToken detects Sentry service account tokens,
+// see https://docs.sentry.io/security-legal-pii/security/token-formats/
+func SentryServiceAccountToken() patterns.Pattern {
+	pattern := patterns.NewSimpleRegexPattern("Sentry - Service Account Token", interfaces.FindingPriorityHigh)
+	pattern.AddKeywords("sntrym_")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("sntrym_[a-zA-Z0-9+/=_]{60,}"), 0)
+	return pattern
+}
