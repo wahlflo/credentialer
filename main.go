@@ -39,6 +39,7 @@ type appOptions struct {
 	ollamaUrl                            string
 	ollamaModel                          string
 	ollamaSessions                       int
+	ignoredExtensions                    string
 }
 
 func (o *appOptions) parse() error {
@@ -56,6 +57,7 @@ func (o *appOptions) parse() error {
 	flag.IntVar(&o.ollamaSessions, "ollama-sessions", 1, "number of concurrent sessions, default is 1")
 	flag.StringVar(&o.ollamaModel, "ollama-model", "llama3", "name of the model which should be used, default is llama3")
 	flag.BoolVar(&o.debug, "debug", false, "displays debug information")
+	flag.StringVar(&o.ignoredExtensions, "ignore-ext", "", "comma separated list of file extensions which are not scanned, e.g. \".exe,.dll,.zip\"")
 	flag.Parse()
 
 	outputFile, err := o.parseFindingDestination()
@@ -277,6 +279,11 @@ func main() {
 		logMessage(options.silent, "loaded "+fmt.Sprint(len(alreadyPreviousScannedFiles))+" previous scanned files")
 	}
 
+	extensionFilter := pkg.NewExtensionFilter(options.ignoredExtensions)
+	if !extensionFilter.IsEmpty() {
+		logMessage(options.silent, "files with the following extensions are ignored: "+options.ignoredExtensions)
+	}
+
 	fileQueue := make(chan interfaces.File, 15000000)
 	go func() {
 		logMessage(options.silent, "start loading files which should be scanned")
@@ -292,7 +299,7 @@ func main() {
 				return nil
 			}
 
-			if !d.IsDir() {
+			if !d.IsDir() && !extensionFilter.IsIgnored(d.Name()) {
 				if _, previouslyScanned := alreadyPreviousScannedFiles[s]; !previouslyScanned {
 					fileQueue <- newFile(d.Name(), s)
 				}

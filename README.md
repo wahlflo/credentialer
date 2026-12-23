@@ -158,6 +158,8 @@ Usage of credentialer.bin:
         shows help information
   -i string
         path to the directory which should be scanned
+  -ignore-ext string
+        comma separated list of file extensions which are not scanned, e.g. ".exe,.dll,.zip"
   -llm string
         which large language model should be used for fine tuning, possible options: [none, ollama], default is none (default "none")
   -no-color
@@ -175,6 +177,13 @@ Usage of credentialer.bin:
   -s    suppress info messages for a clearer output
   -success-log string
         logs scanned files to a file, needed when you want to resume a paused scan
+```
+
+### Ignore file types
+Use ``-ignore-ext`` to skip files by extension, e.g. binaries or archives which are not of interest.
+Extensions are compared case-insensitively, the leading dot is optional and multi-part extensions like ``.tar.gz`` are supported:
+```
+credentialer.exe -i repo -ignore-ext ".exe,.dll,.zip,.tar.gz"
 ```
 
 ### Output Formats
