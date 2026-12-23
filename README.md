@@ -110,6 +110,8 @@ any obvious false positives if necessary
     - Slack - OAuth v2 Configuration Token
     - Slack - OAuth v2 Refresh Token
     - Slack - Webhook URL
+    - Square - Access Token
+    - Square - OAuth Secret
     - Stripe - API Key
     - Stripe - Restricted API Key
     - Stripe - Webhook Signing Secret
