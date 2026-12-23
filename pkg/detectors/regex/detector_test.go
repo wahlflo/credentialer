@@ -137,6 +137,7 @@ func corpus() string {
 		"sn" + "trys_" + strings.Repeat("eyJpYXQiOjE2+/=_", 5),
 		"sn" + "tryu_" + strings.Repeat("0123456789abcdef", 4),
 		"https://discord.com/api/" + "webhooks/" + "123456789012345678/" + strings.Repeat("aB3_-x", 11),
+		"https://contoso.webhook.office.com/" + "webhookb2/" + "0a1b2c3d-0a1b-0a1b-0a1b-0a1b2c3d4e5f" + "@" + "0a1b2c3d-0a1b-0a1b-0a1b-0a1b2c3d4e5f" + "/IncomingWebhook/" + strings.Repeat("0123456789abcdef", 2) + "/" + "0a1b2c3d-0a1b-0a1b-0a1b-0a1b2c3d4e5f",
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

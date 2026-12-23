@@ -94,6 +94,7 @@ any obvious false positives if necessary
     - Linear - API Key
     - MailChimp - Access Token
     - Mailgun - Access Token
+    - Microsoft Teams - Incoming Webhook URL
     - New Relic - User API Key
     - npm - Access Token
     - OpenAI - API Key

@@ -59,6 +59,7 @@ var BasicPattern = []patterns.Pattern{
 	tokens.StripeApiKey(),
 	tokens.TelegramBotToken(),
 	tokens.TwilioAccessToken(),
+	tokens.MicrosoftTeamsWebhookUrl(),
 	tokens.DiscordWebhookUrl(),
 	tokens.SentryOrganizationToken(),
 	tokens.SentryUserToken(),
