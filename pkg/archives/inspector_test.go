@@ -169,32 +169,6 @@ func Test_Walk_7z_with_encrypted_content(t *testing.T) {
 	}
 }
 
-func Test_Walk_rar(t *testing.T) {
-	archive := buildRar5(
-		testEntry{name: "config/app.ini", content: []byte("db_password=rar\r\n")},
-		testEntry{name: "readme.txt", content: []byte("hello from rar")},
-	)
-	result := walk(DefaultOptions(), newTestFile("a.rar", archive))
-
-	require.True(t, result.isArchiv)
-	require.Empty(t, result.skipped)
-	require.Equal(t, map[string]string{
-		"/data/a.rar!/config/app.ini": "db_password=rar\r\n",
-		"/data/a.rar!/readme.txt":     "hello from rar",
-	}, result.entries)
-}
-
-func Test_Walk_rar_password_protected_entries_are_skipped(t *testing.T) {
-	archive := buildRar5(
-		testEntry{name: "secret.txt", content: []byte("encrypted"), encrypted: true},
-		testEntry{name: "plain.txt", content: []byte("plain")},
-	)
-	result := walk(DefaultOptions(), newTestFile("a.rar", archive))
-
-	require.Equal(t, map[string]string{"/data/a.rar!/plain.txt": "plain"}, result.entries)
-	require.Equal(t, map[string]error{"/data/a.rar!/secret.txt": ErrPasswordProtected}, result.skipped)
-}
-
 func Test_Walk_tar(t *testing.T) {
 	archive := buildTar(t, testEntry{name: "etc/shadow", content: []byte("root:$6$abc:19000::::::\n")})
 	result := walk(DefaultOptions(), newTestFile("a.tar", archive))
@@ -232,12 +206,17 @@ func Test_Walk_tgz(t *testing.T) {
 	require.Equal(t, map[string]string{"/data/backup.tgz!/a.txt": "a"}, result.entries)
 }
 
-func Test_Walk_zstd(t *testing.T) {
-	archive := zstdBytes(t, buildTar(t, testEntry{name: "a.txt", content: []byte("zstd")}))
-	result := walk(DefaultOptions(), newTestFile("backup.tar.zst", archive))
-
-	require.Empty(t, result.skipped)
-	require.Equal(t, map[string]string{"/data/backup.tar.zst!/a.txt": "zstd"}, result.entries)
+func Test_Walk_rar_and_zstd_are_reported_as_not_supported(t *testing.T) {
+	for filename, content := range map[string][]byte{
+		"a.rar":     []byte("Rar!\x1a\x07\x01\x00 rest of the archive"),
+		"a.rar4":    []byte("Rar!\x1a\x07\x00 rest of the archive"),
+		"a.tar.zst": {0x28, 0xb5, 0x2f, 0xfd, 0x00, 0x01},
+	} {
+		result := walk(DefaultOptions(), newTestFile(filename, content))
+		require.True(t, result.isArchiv)
+		require.Empty(t, result.entries)
+		require.Equal(t, map[string]error{"/data/" + filename: ErrUnsupportedFormat}, result.skipped)
+	}
 }
 
 func Test_Walk_entry_too_large(t *testing.T) {
@@ -347,7 +326,7 @@ func Test_stripCompressionExtension(t *testing.T) {
 		"backup.tgz":      "backup.tar",
 		"backup.tar.bz2":  "backup.tar",
 		"dump.sql.xz":     "dump.sql",
-		"data.zst":        "data",
+		"data.zst":        "data.zst", // zstd is not supported
 		"no_extension":    "no_extension",
 		".gz":             ".gz",
 		"compressed.gzip": "compressed",
@@ -371,9 +350,7 @@ func Test_Walk_recovers_from_panics(t *testing.T) {
 func FuzzWalk(f *testing.F) {
 	f.Add(buildZip(f, testEntry{name: "a.txt", content: []byte("a")}))
 	f.Add(gzipBytes(f, buildTar(f, testEntry{name: "a.txt", content: []byte("a")})))
-	f.Add(buildRar5(testEntry{name: "a.txt", content: []byte("a")}))
-	f.Add(zstdBytes(f, []byte("zstd")))
-	for _, fixture := range []string{"plain.7z", "bundle.tar.xz", "config.yml.bz2", "encrypted_headers.7z"} {
+	for _, fixture := range allFixtures {
 		f.Add(loadFixture(f, fixture).GetContent())
 	}
 	options := DefaultOptions()
@@ -383,6 +360,9 @@ func FuzzWalk(f *testing.F) {
 	f.Fuzz(func(t *testing.T, content []byte) {
 		inspector.Walk(newTestFile("fuzz", content), func(entry interfaces.LoadedFile) {
 			require.LessOrEqual(t, int64(len(entry.GetContent())), options.MaxEntrySize)
-		}, nil)
+		}, func(path string, reason error) {
+			// a recovered panic means a missing bounds check in the parsers
+			require.NotErrorIs(t, reason, ErrMalformedArchive, path)
+		})
 	})
 }

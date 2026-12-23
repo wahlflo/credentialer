@@ -1,5 +1,7 @@
-// Package archives allows scanning the content of archives (zip, 7z, rar, tar, gzip, bzip2, xz, zstd)
-// without extracting them to disk. Entries are streamed one by one into memory, scanned and dropped
+// Package archives allows scanning the content of archives (zip, 7z, tar, gzip, bzip2, xz)
+// without extracting them to disk. Only the standard library is used, LZMA/LZMA2 (7z, xz) is
+// implemented in this package. RAR and zstd are recognized, but reported as not supported.
+// Entries are streamed one by one into memory, scanned and dropped
 // again, so at most one entry per nesting level is held in memory at the same time.
 package archives
 
@@ -16,10 +18,6 @@ import (
 	"path"
 	"strings"
 
-	"github.com/bodgit/sevenzip"
-	"github.com/klauspost/compress/zstd"
-	"github.com/nwaples/rardecode/v2"
-	"github.com/ulikunitz/xz"
 	"github.com/wahlflo/credentialer/pkg/interfaces"
 )
 
@@ -36,6 +34,8 @@ var (
 	ErrTotalSizeExceeded = errors.New("archive exceeds the maximum total decompressed size")
 	// ErrMaxDepthReached is reported for nested archives which exceed Options.MaxDepth.
 	ErrMaxDepthReached = errors.New("maximum nesting depth of archives reached")
+	// ErrUnsupportedFormat is reported for archive formats or compression methods which are not supported (e.g. RAR, zstd, PPMd).
+	ErrUnsupportedFormat = errors.New("archive format or compression method is not supported")
 	// ErrMalformedArchive is reported when an archive library panics on malformed input.
 	ErrMalformedArchive = errors.New("malformed archive")
 )
@@ -122,11 +122,11 @@ func (w *walker) inspect(filepath string, filename string, content []byte, depth
 		w.walkZip(filepath, content, depth)
 	case archiveType7z:
 		w.walk7z(filepath, content, depth)
-	case archiveTypeRar:
-		w.walkRar(filepath, content, depth)
+	case archiveTypeRar, archiveTypeZstd:
+		w.skip(filepath, ErrUnsupportedFormat)
 	case archiveTypeTar:
 		w.walkTar(filepath, bytes.NewReader(content), depth)
-	case archiveTypeGzip, archiveTypeBzip2, archiveTypeXz, archiveTypeZstd:
+	case archiveTypeGzip, archiveTypeBzip2, archiveTypeXz:
 		w.walkCompressedStream(filepath, filename, archiveType, content, depth)
 	}
 	return true
@@ -143,11 +143,12 @@ func (w *walker) isIgnored(filename string) bool {
 }
 
 // processEntry reads the entry, passes it to onEntry and inspects it recursively if it is an archive itself.
-func (w *walker) processEntry(parentPath string, entryName string, reader io.Reader, declaredSize int64, depth int) {
+// Returns the error if the entry could not be read (it is already reported via onSkipped).
+func (w *walker) processEntry(parentPath string, entryName string, reader io.Reader, declaredSize int64, depth int) error {
 	entryPath := parentPath + PathSeparator + entryName
 	filename := path.Base(strings.ReplaceAll(entryName, "\\", "/"))
 	if w.isIgnored(filename) {
-		return
+		return nil
 	}
 
 	content, err := w.readEntry(reader, declaredSize)
@@ -156,11 +157,28 @@ func (w *walker) processEntry(parentPath string, entryName string, reader io.Rea
 		if errors.Is(err, ErrTotalSizeExceeded) {
 			w.aborted = true
 		}
-		return
+		return err
 	}
 
 	w.onEntry(&entryFile{filename: filename, filepath: entryPath, content: content})
 	w.inspect(entryPath, filename, content, depth+1)
+	return nil
+}
+
+// discard skips the rest of the reader, the skipped bytes count towards Options.MaxTotalSize
+// as they have to be decompressed as well.
+func (w *walker) discard(reader io.Reader) error {
+	remaining := w.options.MaxTotalSize - w.totalRead
+	n, err := io.CopyN(io.Discard, reader, remaining+1)
+	w.totalRead += n
+	if n > remaining {
+		w.aborted = true
+		return ErrTotalSizeExceeded
+	}
+	if err == io.EOF {
+		return nil
+	}
+	return err
 }
 
 // readEntry reads the complete entry into memory while respecting the size limits.
@@ -228,67 +246,57 @@ func (w *walker) walkZip(archivePath string, content []byte, depth int) {
 			w.skip(archivePath+PathSeparator+file.Name, ErrPasswordProtected)
 			continue
 		}
-		entryReader, err := file.Open()
+		entryReader, err := openZipEntry(file)
 		if err != nil {
 			w.skip(archivePath+PathSeparator+file.Name, classifyError(err))
 			continue
 		}
-		w.processEntry(archivePath, file.Name, entryReader, declaredSize(file.UncompressedSize64), depth)
+		_ = w.processEntry(archivePath, file.Name, entryReader, declaredSize(file.UncompressedSize64), depth)
 		_ = entryReader.Close()
 	}
 }
 
-func (w *walker) walk7z(archivePath string, content []byte, depth int) {
-	reader, err := sevenzip.NewReader(bytes.NewReader(content), int64(len(content)))
-	if err != nil {
-		w.skip(archivePath, classifyError(err))
-		return
-	}
-	for _, file := range reader.File {
-		if w.aborted {
-			return
-		}
-		if file.FileInfo().IsDir() {
-			continue
-		}
-		entryReader, err := file.Open()
-		if err != nil {
-			w.skip(archivePath+PathSeparator+file.Name, classifyError(err))
-			continue
-		}
-		w.processEntry(archivePath, file.Name, entryReader, declaredSize(file.UncompressedSize), depth)
-		_ = entryReader.Close()
-	}
-}
+const (
+	zipMethodBzip2 = 12
+	zipMethodLzma  = 14
+)
 
-func (w *walker) walkRar(archivePath string, content []byte, depth int) {
-	reader, err := rardecode.NewReader(bytes.NewReader(content))
-	if err != nil {
-		w.skip(archivePath, classifyError(err))
-		return
-	}
-	for !w.aborted {
-		header, err := reader.Next()
-		if err == io.EOF {
-			return
-		}
+// openZipEntry opens a zip entry. Besides Store and Deflate of the standard library BZip2 and LZMA are supported.
+func openZipEntry(file *zip.File) (io.ReadCloser, error) {
+	switch file.Method {
+	case zip.Store, zip.Deflate:
+		return file.Open()
+	case zipMethodBzip2:
+		raw, err := file.OpenRaw()
 		if err != nil {
-			w.skip(archivePath, classifyError(err))
-			return
+			return nil, err
 		}
-		if header.IsDir {
-			continue
+		return io.NopCloser(bzip2.NewReader(raw)), nil
+	case zipMethodLzma:
+		raw, err := file.OpenRaw()
+		if err != nil {
+			return nil, err
 		}
-		if header.Encrypted {
-			w.skip(archivePath+PathSeparator+header.Name, ErrPasswordProtected)
-			continue
+		// the compressed data is part of the archive, which is in memory anyway
+		compressed, err := io.ReadAll(raw)
+		if err != nil {
+			return nil, err
 		}
-		size := header.UnPackedSize
-		if header.UnKnownSize {
-			size = -1
+		// 2 bytes LZMA SDK version, 2 bytes properties size, properties, LZMA stream
+		if len(compressed) < 4 {
+			return nil, errCorruptData
 		}
-		w.processEntry(archivePath, header.Name, reader, size, depth)
+		propertiesSize := int(compressed[2]) | int(compressed[3])<<8
+		if propertiesSize < 5 || len(compressed) < 4+propertiesSize {
+			return nil, errCorruptData
+		}
+		reader, err := newLzmaReader(compressed[4:4+propertiesSize], compressed[4+propertiesSize:], declaredSize(file.UncompressedSize64))
+		if err != nil {
+			return nil, err
+		}
+		return io.NopCloser(reader), nil
 	}
+	return nil, ErrUnsupportedFormat
 }
 
 func (w *walker) walkTar(archivePath string, stream io.Reader, depth int) {
@@ -306,15 +314,17 @@ func (w *walker) walkTar(archivePath string, stream io.Reader, depth int) {
 		if header.Typeflag != tar.TypeReg && header.Typeflag != '\x00' {
 			continue
 		}
-		w.processEntry(archivePath, header.Name, reader, header.Size, depth)
+		if err := w.processEntry(archivePath, header.Name, reader, header.Size, depth); err != nil && !errors.Is(err, ErrEntryTooLarge) {
+			return
+		}
 	}
 }
 
-// walkCompressedStream handles single stream compression formats (gzip, bzip2, xz, zstd).
+// walkCompressedStream handles single stream compression formats (gzip, bzip2, xz).
 // A compressed tar archive is walked as stream, i.e. without decompressing the complete tar into memory.
 // Other content is treated as a single entry named like the archive without the compression extension.
 func (w *walker) walkCompressedStream(archivePath string, filename string, archiveType archiveType, content []byte, depth int) {
-	decompressed, closeFunc, err := openDecompressor(archiveType, bytes.NewReader(content))
+	decompressed, closeFunc, err := openDecompressor(archiveType, content)
 	if err != nil {
 		w.skip(archivePath, classifyError(err))
 		return
@@ -327,10 +337,11 @@ func (w *walker) walkCompressedStream(archivePath string, filename string, archi
 		w.walkTar(archivePath, buffered, depth)
 		return
 	}
-	w.processEntry(archivePath, stripCompressionExtension(filename), buffered, -1, depth)
+	_ = w.processEntry(archivePath, stripCompressionExtension(filename), buffered, -1, depth)
 }
 
-func openDecompressor(archiveType archiveType, reader io.Reader) (io.Reader, func(), error) {
+func openDecompressor(archiveType archiveType, content []byte) (io.Reader, func(), error) {
+	reader := bytes.NewReader(content)
 	switch archiveType {
 	case archiveTypeGzip:
 		gzipReader, err := gzip.NewReader(reader)
@@ -341,17 +352,11 @@ func openDecompressor(archiveType archiveType, reader io.Reader) (io.Reader, fun
 	case archiveTypeBzip2:
 		return bzip2.NewReader(reader), func() {}, nil
 	case archiveTypeXz:
-		xzReader, err := xz.NewReader(reader)
+		xzReader, err := newXzReader(content)
 		if err != nil {
 			return nil, nil, err
 		}
 		return xzReader, func() {}, nil
-	case archiveTypeZstd:
-		zstdReader, err := zstd.NewReader(reader, zstd.WithDecoderConcurrency(1), zstd.WithDecoderLowmem(true))
-		if err != nil {
-			return nil, nil, err
-		}
-		return zstdReader, zstdReader.Close, nil
 	}
 	return nil, nil, errors.New("unsupported compression format")
 }
@@ -359,12 +364,12 @@ func openDecompressor(archiveType archiveType, reader io.Reader) (io.Reader, fun
 // stripCompressionExtension derives the name of the compressed file, e.g. "config.yml.gz" → "config.yml".
 func stripCompressionExtension(filename string) string {
 	lowered := strings.ToLower(filename)
-	for _, extension := range []string{".tgz", ".tbz2", ".tbz", ".txz", ".tzst"} {
+	for _, extension := range []string{".tgz", ".tbz2", ".tbz", ".txz"} {
 		if strings.HasSuffix(lowered, extension) {
 			return filename[:len(filename)-len(extension)] + ".tar"
 		}
 	}
-	for _, extension := range []string{".gz", ".gzip", ".bz2", ".bzip2", ".xz", ".zst", ".zstd"} {
+	for _, extension := range []string{".gz", ".gzip", ".bz2", ".bzip2", ".xz"} {
 		if strings.HasSuffix(lowered, extension) && len(filename) > len(extension) {
 			return filename[:len(filename)-len(extension)]
 		}
@@ -388,11 +393,7 @@ func classifyError(err error) error {
 }
 
 func isPasswordError(err error) bool {
-	var sevenZipError *sevenzip.ReadError
-	if errors.As(err, &sevenZipError) && sevenZipError.Encrypted {
-		return true
-	}
-	if errors.Is(err, rardecode.ErrArchiveEncrypted) || errors.Is(err, rardecode.ErrArchivedFileEncrypted) {
+	if errors.Is(err, ErrPasswordProtected) {
 		return true
 	}
 	message := strings.ToLower(err.Error())

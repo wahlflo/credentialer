@@ -5,15 +5,14 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
-	"encoding/binary"
-	"hash/crc32"
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"sort"
 	"sync"
 	"testing"
 
-	"github.com/klauspost/compress/zstd"
 	"github.com/stretchr/testify/require"
 	"github.com/wahlflo/credentialer/pkg/interfaces"
 )
@@ -120,71 +119,16 @@ func gzipBytes(t testing.TB, content []byte) []byte {
 	return buffer.Bytes()
 }
 
-func zstdBytes(t testing.TB, content []byte) []byte {
-	encoder, err := zstd.NewWriter(nil)
-	require.NoError(t, err)
-	defer encoder.Close()
-	return encoder.EncodeAll(content, nil)
+func sha256Hex(content string) string {
+	hash := sha256.Sum256([]byte(content))
+	return hex.EncodeToString(hash[:])
 }
 
-// buildRar5 creates a RAR 5 archive with uncompressed ("stored") entries, as no RAR writer
-// is available in Go. Encrypted entries only get an encryption record, their data is not really encrypted.
-func buildRar5(entries ...testEntry) []byte {
-	output := &bytes.Buffer{}
-	output.WriteString("Rar!\x1a\x07\x01\x00")
-
-	// main archive header: type 1, no flags, no archive flags
-	writeRar5Header(output, joinVarints(1, 0, 0))
-
-	for _, entry := range entries {
-		var extra []byte
-		if entry.encrypted {
-			record := joinVarints(0x01, 0, 0) // type: encryption, version 0, flags 0
-			record = append(record, 15)       // KDF count
-			record = append(record, make([]byte, 32)...)
-			extra = append(varint(uint64(len(record))), record...)
-		}
-
-		headerFlags := uint64(0x2) // data area present
-		if extra != nil {
-			headerFlags |= 0x1
-		}
-		header := joinVarints(2, headerFlags)
-		if extra != nil {
-			header = append(header, varint(uint64(len(extra)))...)
-		}
-		header = append(header, varint(uint64(len(entry.content)))...)
-		// file flags: CRC32 present; unpacked size; attributes
-		header = append(header, joinVarints(0x4, uint64(len(entry.content)), 0x20)...)
-		header = binary.LittleEndian.AppendUint32(header, crc32.ChecksumIEEE(entry.content))
-		// compression info (store), host OS windows, name
-		header = append(header, joinVarints(0, 0, uint64(len(entry.name)))...)
-		header = append(header, entry.name...)
-		header = append(header, extra...)
-
-		writeRar5Header(output, header)
-		output.Write(entry.content)
-	}
-
-	// end of archive header: type 5, no flags, no end of archive flags
-	writeRar5Header(output, joinVarints(5, 0, 0))
-	return output.Bytes()
-}
-
-func writeRar5Header(output *bytes.Buffer, header []byte) {
-	withSize := append(varint(uint64(len(header))), header...)
-	output.Write(binary.LittleEndian.AppendUint32(nil, crc32.ChecksumIEEE(withSize)))
-	output.Write(withSize)
-}
-
-func varint(value uint64) []byte {
-	return binary.AppendUvarint(nil, value)
-}
-
-func joinVarints(values ...uint64) []byte {
-	result := make([]byte, 0)
-	for _, value := range values {
-		result = binary.AppendUvarint(result, value)
+// entryHashes returns the SHA-256 of every entry, the paths are relative to the archive
+func (r *walkResult) entryHashes(archivePath string) map[string]string {
+	result := make(map[string]string, len(r.entries))
+	for path, content := range r.entries {
+		result[path[len(archivePath+PathSeparator):]] = sha256Hex(content)
 	}
 	return result
 }

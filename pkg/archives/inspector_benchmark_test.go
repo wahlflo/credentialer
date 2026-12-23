@@ -55,3 +55,17 @@ func BenchmarkWalk_no_archive(b *testing.B) {
 		inspector.Walk(file, func(interfaces.LoadedFile) {}, nil)
 	}
 }
+
+// LZMA2 decoding speed (own implementation), large.txt.xz repeated to ~6 MB
+func BenchmarkWalk_xz(b *testing.B) {
+	fixture := loadFixture(b, "large.txt.xz").GetContent()
+	content := make([]byte, 0, 100*len(fixture))
+	for range 100 {
+		content = append(content, fixture...)
+	}
+	benchmarkWalk(b, newTestFile("large.txt.xz", content), 100*60013)
+}
+
+func BenchmarkWalk_7z_lzma(b *testing.B) {
+	benchmarkWalk(b, loadFixture(b, "lzma.7z"), 60013+8000+46)
+}
