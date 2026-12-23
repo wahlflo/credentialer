@@ -63,6 +63,7 @@ any obvious false positives if necessary
     - AWS - Secret Key
     - Azure - Entra ID (Azure AD) Client Secret
     - Azure - Storage Account Key
+    - Docker Hub - Access Token
     - Facebook - Access Token
     - GitHub - Fine-grained Personal Access Token
     - GitHub - Personal Access Token
