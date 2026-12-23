@@ -146,5 +146,11 @@ func loadDefaultPatterns() []Pattern {
 		priority:     interfaces.FindingPriorityMedium,
 	})
 
+	patterns = append(patterns, &pattern{
+		regexPattern: regexp.MustCompile("\\.tfstate(\\.backup)?$"),
+		fileType:     "Terraform state file containing resource attributes like generated passwords and keys",
+		priority:     interfaces.FindingPriorityHigh,
+	})
+
 	return patterns
 }

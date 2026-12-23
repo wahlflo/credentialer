@@ -30,6 +30,7 @@ any obvious false positives if necessary
   - Credential stores: ``.git-credentials``, ``.netrc`` / ``_netrc``, ``.pgpass``, ``.npmrc``, ``.pypirc``
   - Cloud and container credentials: ``.aws/credentials``, ``.docker/config.json``, ``.kube/config``, Google Cloud SDK credentials
   - Key stores and vaults by extension: ``.ppk``, ``.p12``, ``.pfx``, ``.jks``, ``.keystore``, ``.bks``, ``.kdb``, ``.kdbx``, ``.ovpn``
+  - Terraform state files: ``*.tfstate``, ``*.tfstate.backup``
 - Alerting on password vaults and key storage files
   - KeePass KDB Database 1.x
   - KeePass KDBX Database 2.x
