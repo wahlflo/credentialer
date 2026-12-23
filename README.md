@@ -116,6 +116,7 @@ any obvious false positives if necessary
     - Stripe - API Key
     - Stripe - Restricted API Key
     - Stripe - Webhook Signing Secret
+    - Supabase - Access Token
     - Telegram - Bot Authentication Token
     - Terraform Cloud / HCP Terraform - API Token
     - Twilio - API Key
