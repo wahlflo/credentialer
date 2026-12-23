@@ -36,3 +36,21 @@ func Test_GoogleOAuthClientSecret_negative(t *testing.T) {
 		require.Empty(t, GoogleOAuthClientSecret().GetMatches("", []byte(content)), content)
 	}
 }
+
+func Test_GoogleOAuthAccessToken_positive(t *testing.T) {
+	for _, token := range []string{
+		"ya" + "29." + strings.Repeat("aB3_-xY9", 5) + "aB",
+	} {
+		requireTokenMatches(t, GoogleOAuthAccessToken(), token)
+	}
+}
+
+func Test_GoogleOAuthAccessToken_negative(t *testing.T) {
+	for _, content := range []string{
+		"ya29.short",
+		"ya" + "29." + strings.Repeat("aB3_-xY9", 3),
+		"x" + "ya" + "29." + strings.Repeat("aB3_-xY9", 5) + "aB",
+	} {
+		require.Empty(t, GoogleOAuthAccessToken().GetMatches("", []byte(content)), content)
+	}
+}
