@@ -129,6 +129,8 @@ func corpus() string {
 		"sh" + "pat_" + strings.Repeat("0123456789abcdef", 2),
 		"do" + "p_v1_" + strings.Repeat("0123456789abcdef", 4),
 		"AT" + "ATT3" + strings.Repeat("xFf_9-", 30) + "aB3=Cd",
+		"gl" + "sa_" + strings.Repeat("aB3xY9Zq", 4) + "_" + "0a1b2c3d",
+		"gl" + "c_" + strings.Repeat("eyJvIjoiMTIz", 8) + "==",
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

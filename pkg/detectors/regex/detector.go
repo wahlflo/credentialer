@@ -59,6 +59,8 @@ var BasicPattern = []patterns.Pattern{
 	tokens.StripeApiKey(),
 	tokens.TelegramBotToken(),
 	tokens.TwilioAccessToken(),
+	tokens.GrafanaServiceAccountToken(),
+	tokens.GrafanaCloudToken(),
 	tokens.AtlassianApiToken(),
 	tokens.DigitalOceanToken(),
 	tokens.ShopifyAccessToken(),
