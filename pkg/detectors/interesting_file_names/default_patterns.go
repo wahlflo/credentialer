@@ -88,5 +88,11 @@ func loadDefaultPatterns() []Pattern {
 		matchFullPath: true,
 	})
 
+	patterns = append(patterns, &pattern{
+		regexPattern: regexp.MustCompile("^id_(rsa|dsa|ecdsa|ed25519)(_sk)?$"),
+		fileType:     "SSH private key file with default name of ssh-keygen",
+		priority:     interfaces.FindingPriorityHigh,
+	})
+
 	return patterns
 }

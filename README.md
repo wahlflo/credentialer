@@ -26,6 +26,7 @@ any obvious false positives if necessary
   - detection patterns based on file extensions, e.g. ``.go`` for Golang language
 - File names which indicate that file contains sensitive information
   - Examples: ``cert.key`` or ``myFile.private``
+  - SSH private keys with default names: ``id_rsa``, ``id_dsa``, ``id_ecdsa``, ``id_ed25519`` (without ``.pub``)
 - Alerting on password vaults and key storage files
   - KeePass KDB Database 1.x
   - KeePass KDBX Database 2.x

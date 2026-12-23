@@ -2,6 +2,7 @@ package interesting_file_names
 
 import (
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -100,4 +101,27 @@ func Test_external_pattern_without_path_interface_matches_filename(t *testing.T)
 	output = &collectingOutput{}
 	require.NoError(t, detector.Check(output, testFile{name: "other.db", path: "/data.db/other.db"}))
 	require.Empty(t, output.findings)
+}
+
+// requireFindingForPath checks the file name detector for a path given with Unix separators
+// and for the same path with Windows separators.
+func requireFindingForPath(t *testing.T, path string, expectedNamePart string, priority interfaces.FindingPriority) {
+	t.Helper()
+	for _, p := range []string{path, strings.ReplaceAll(path, "/", `\`)} {
+		findings := check(t, baseName(p), p)
+		require.Len(t, findings, 1, "expected a finding for %q", p)
+		require.Contains(t, findings[0].GetName(), expectedNamePart, p)
+		require.Equal(t, priority, findings[0].GetFindingPriority(), p)
+	}
+}
+
+func requireNoFindingForPath(t *testing.T, path string) {
+	t.Helper()
+	for _, p := range []string{path, strings.ReplaceAll(path, "/", `\`)} {
+		require.Empty(t, check(t, baseName(p), p), p)
+	}
+}
+
+func baseName(path string) string {
+	return path[strings.LastIndexAny(path, `/\`)+1:]
 }
