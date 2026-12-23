@@ -152,5 +152,18 @@ func loadDefaultPatterns() []Pattern {
 		priority:     interfaces.FindingPriorityHigh,
 	})
 
+	patterns = append(patterns, &pattern{
+		regexPattern: regexp.MustCompile("(?i)^ntds\\.dit$"),
+		fileType:     "Active Directory database containing password hashes of all domain accounts",
+		priority:     interfaces.FindingPriorityHigh,
+	})
+
+	patterns = append(patterns, &pattern{
+		regexPattern:  regexp.MustCompile("(?i)(^|/)config/(system|security)$"),
+		fileType:      "Windows registry hive (SYSTEM / SECURITY) needed to decrypt stored password hashes",
+		priority:      interfaces.FindingPriorityHigh,
+		matchFullPath: true,
+	})
+
 	return patterns
 }

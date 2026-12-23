@@ -31,6 +31,7 @@ any obvious false positives if necessary
   - Cloud and container credentials: ``.aws/credentials``, ``.docker/config.json``, ``.kube/config``, Google Cloud SDK credentials
   - Key stores and vaults by extension: ``.ppk``, ``.p12``, ``.pfx``, ``.jks``, ``.keystore``, ``.bks``, ``.kdb``, ``.kdbx``, ``.ovpn``
   - Terraform state files: ``*.tfstate``, ``*.tfstate.backup``
+  - Windows / Active Directory: ``NTDS.dit``, registry hives ``config/SYSTEM`` and ``config/SECURITY``
 - Alerting on password vaults and key storage files
   - KeePass KDB Database 1.x
   - KeePass KDBX Database 2.x
