@@ -40,3 +40,10 @@ func GitHubAppRefreshToken() patterns.Pattern {
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("ghr_[a-zA-Z0-9]{36}"), 0)
 	return pattern
 }
+
+func GitHubFineGrainedPersonalAccessToken() patterns.Pattern {
+	pattern := patterns.NewSimpleRegexPattern("GitHub - Fine-grained Personal Access Token", interfaces.FindingPriorityHigh)
+	pattern.AddKeywords("github_pat_")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("github_pat_[a-zA-Z0-9]{22}_[a-zA-Z0-9]{59}"), 0)
+	return pattern
+}

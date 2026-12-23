@@ -65,3 +65,25 @@ func Test_GitHubTokens_all_prefixes_positive(t *testing.T) {
 		require.Equal(t, []string{token}, pattern.GetMatches("", []byte(token)), prefix)
 	}
 }
+
+func Test_GitHubFineGrainedPersonalAccessToken_positive(t *testing.T) {
+	for _, token := range []string{
+		"github_" + "pat_" + strings.Repeat("A1b2", 5) + "Cd" + "_" + strings.Repeat("x9Y8", 14) + "zZ1",
+	} {
+		for _, content := range []string{token, "KEY=" + token + "\n", "x = \"" + token + "\"\r\n", "'" + token + "'"} {
+			require.Equal(t, []string{token}, GitHubFineGrainedPersonalAccessToken().GetMatches("", []byte(content)), content)
+		}
+	}
+}
+
+func Test_GitHubFineGrainedPersonalAccessToken_negative(t *testing.T) {
+	for _, content := range []string{
+		"github_" + "pat_" + strings.Repeat("A1b2", 5) + "Cd" + "_" + strings.Repeat("x9Y8", 14) + "zZ",
+		"github_" + "pat_" + strings.Repeat("A1b2", 5) + "Cd" + "_" + strings.Repeat("x9Y8", 14) + "zZ12",
+		"github_" + "pat_" + strings.Repeat("A1b2", 5) + "C-" + "_" + strings.Repeat("x9Y8", 14) + "zZ1",
+		"x" + "github_" + "pat_" + strings.Repeat("A1b2", 5) + "Cd" + "_" + strings.Repeat("x9Y8", 14) + "zZ1",
+		"github_pat_EXAMPLE",
+	} {
+		require.Empty(t, GitHubFineGrainedPersonalAccessToken().GetMatches("", []byte(content)), content)
+	}
+}

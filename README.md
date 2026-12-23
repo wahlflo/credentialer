@@ -60,6 +60,7 @@ any obvious false positives if necessary
     - AWS - Access Key ID
     - AWS - Secret Key
     - Facebook - Access Token
+    - GitHub - Fine-grained Personal Access Token
     - GitHub - Personal Access Token
     - GitHub - OAuth Access Token
     - GitHub - App user-to-server Token
