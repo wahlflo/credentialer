@@ -61,6 +61,7 @@ any obvious false positives if necessary
     - Anthropic - API Key
     - AWS - Access Key ID
     - AWS - Secret Key
+    - Azure - Entra ID (Azure AD) Client Secret
     - Azure - Storage Account Key
     - Facebook - Access Token
     - GitHub - Fine-grained Personal Access Token
