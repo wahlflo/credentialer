@@ -350,9 +350,15 @@ func Test_Walk_recovers_from_panics(t *testing.T) {
 func FuzzWalk(f *testing.F) {
 	f.Add(buildZip(f, testEntry{name: "a.txt", content: []byte("a")}))
 	f.Add(gzipBytes(f, buildTar(f, testEntry{name: "a.txt", content: []byte("a")})))
-	for _, fixture := range allFixtures {
+	for _, fixture := range append(append([]string{}, allFixtures...), packageFixtures...) {
 		f.Add(loadFixture(f, fixture).GetContent())
 	}
+	f.Add(buildAr(true, arMember{name: "a_very_long_member_name.txt", content: []byte("a")}, arMember{name: "b", content: []byte("b")}))
+	f.Add(buildAr(false, arMember{name: "a_very_long_member_name.txt", content: []byte("a")}))
+	f.Add(buildCpio(cpioFile("a.txt", "a"), cpioEntry{name: "l", mode: 0120777, nlink: 1, content: []byte("a.txt")}))
+	f.Add(buildRpm(gzipBytes(f, buildCpio(cpioFile("a.txt", "a")))))
+	f.Add(buildRpm(loadFixture(f, "app.cpio.lzma").GetContent()))
+	f.Add(append(gzipBytes(f, buildTar(f, testEntry{name: "a.txt", content: []byte("a")})), gzipBytes(f, buildTar(f, testEntry{name: "b.txt", content: []byte("b")}))...))
 	options := DefaultOptions()
 	options.MaxEntrySize = 1024 * 1024
 	options.MaxTotalSize = 4 * 1024 * 1024
