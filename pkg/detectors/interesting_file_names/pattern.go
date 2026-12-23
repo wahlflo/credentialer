@@ -11,10 +11,18 @@ type Pattern interface {
 	GetFindingPriority() interfaces.FindingPriority
 }
 
+// PathPattern can optionally be implemented by a Pattern. If MatchesFullPath returns true,
+// the regex is applied to the full file path (with all separators normalized to '/')
+// instead of only to the file name.
+type PathPattern interface {
+	MatchesFullPath() bool
+}
+
 type pattern struct {
-	regexPattern *regexp.Regexp
-	fileType     string
-	priority     interfaces.FindingPriority
+	regexPattern  *regexp.Regexp
+	fileType      string
+	priority      interfaces.FindingPriority
+	matchFullPath bool
 }
 
 func (pattern *pattern) GetDetectedFileType() string {
@@ -27,4 +35,8 @@ func (pattern *pattern) GetRegexExpression() *regexp.Regexp {
 
 func (pattern *pattern) GetFindingPriority() interfaces.FindingPriority {
 	return pattern.priority
+}
+
+func (pattern *pattern) MatchesFullPath() bool {
+	return pattern.matchFullPath
 }

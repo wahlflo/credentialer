@@ -1,0 +1,50 @@
+package tokens
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+var (
+	slackBotPrefix  = "xox" + "b-"
+	slackUserPrefix = "xox" + "p-"
+)
+
+func Test_SlackBotToken_variable_segment_lengths(t *testing.T) {
+	for _, token := range []string{
+		slackBotPrefix + "1234567890-1234567890-" + strings.Repeat("aB3", 8),       // 10 digits
+		slackBotPrefix + "12345678901-12345678901-" + strings.Repeat("aB3", 8),     // 11 digits
+		slackBotPrefix + "1234567890123-1234567890123-" + strings.Repeat("aB", 17), // 13 digits, 34 chars
+	} {
+		matches := SlackOAuthBotAccessToken().GetMatches("", []byte("SLACK_TOKEN="+token+"\n"))
+		require.Equal(t, []string{token}, matches)
+	}
+}
+
+func Test_SlackBotToken_negative(t *testing.T) {
+	content := strings.Join([]string{
+		slackBotPrefix + "123456789-1234567890-" + strings.Repeat("aB3", 8),        // 9 digits
+		slackBotPrefix + "12345678901234-1234567890-" + strings.Repeat("aB3", 8),   // 14 digits
+		slackBotPrefix + "1234567890-1234567890-" + strings.Repeat("a", 23),        // secret too short
+		slackBotPrefix + "1234567890-1234567890-" + strings.Repeat("a", 35),        // secret too long
+		"x" + slackBotPrefix + "1234567890-1234567890-" + strings.Repeat("aB3", 8), // part of a word
+	}, "\n")
+	require.Empty(t, SlackOAuthBotAccessToken().GetMatches("", []byte(content)))
+}
+
+func Test_SlackUserToken_three_and_four_segments(t *testing.T) {
+	for _, token := range []string{
+		slackUserPrefix + "1234567890-12345678901-" + strings.Repeat("aB3", 8),
+		slackUserPrefix + "1234567890-1234567890-1234567890123-" + strings.Repeat("0123456789abcdef", 2),
+	} {
+		matches := SlackOAuthUserAccessToken().GetMatches("", []byte(token))
+		require.Equal(t, []string{token}, matches)
+	}
+}
+
+func Test_SlackUserToken_negative(t *testing.T) {
+	content := slackUserPrefix + "123-456-" + strings.Repeat("aB3", 8)
+	require.Empty(t, SlackOAuthUserAccessToken().GetMatches("", []byte(content)))
+}

@@ -78,7 +78,7 @@ any obvious false positives if necessary
     - Slack - Webhook Token
     - Stripe - API Key
     - Telegram - Bot Authentication Token
-    - Twilio - Access Token
+    - Twilio - API Key
 
 ### Something missing?
 Do you miss a detector for something, feel free to create a GitHub issue.

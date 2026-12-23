@@ -8,13 +8,13 @@ import (
 
 func SlackOAuthBotAccessToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Slack - OAuth v2 Bot Access Token", interfaces.FindingPriorityHigh)
-	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(xoxb-[0-9]{11}-[0-9]{11}-[0-9a-zA-Z]{24})(\\W|$)"), 2)
+	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(xoxb-[0-9]{10,13}-[0-9]{10,13}-[0-9a-zA-Z]{24,34})(\\W|$)"), 2)
 	return pattern
 }
 
 func SlackOAuthUserAccessToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Slack - OAuth v2 User Access Token", interfaces.FindingPriorityHigh)
-	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(xoxp-[0-9]{11}-[0-9]{11}-[0-9a-zA-Z]{24})(\\W|$)"), 2)
+	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(xoxp-[0-9]{10,13}-[0-9]{10,13}(-[0-9]{10,13})?-[0-9a-zA-Z]{24,34})(\\W|$)"), 2)
 	return pattern
 }
 

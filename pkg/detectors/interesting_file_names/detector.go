@@ -1,6 +1,8 @@
 package interesting_file_names
 
 import (
+	"strings"
+
 	"github.com/wahlflo/credentialer/pkg/interfaces"
 )
 
@@ -27,9 +29,18 @@ func (detector *InterestingFilenameDetector) AddPattern(pattern Pattern) {
 }
 
 func (detector *InterestingFilenameDetector) Check(output interfaces.OutputFormatter, fileToCheck interfaces.LoadedFile) error {
-	detectedFindings := make([]interfaces.Finding, 0)
+	var detectedFindings []interfaces.Finding
+	filename := fileToCheck.GetFilename()
+	normalizedPath := ""
 	for _, p := range detector.patterns {
-		if match := p.GetRegexExpression().Find([]byte(fileToCheck.GetFilename())); match != nil {
+		subject := filename
+		if pathPattern, ok := p.(PathPattern); ok && pathPattern.MatchesFullPath() {
+			if normalizedPath == "" {
+				normalizedPath = normalizePath(fileToCheck.GetFilepath())
+			}
+			subject = normalizedPath
+		}
+		if p.GetRegexExpression().MatchString(subject) {
 			detectedFindings = append(detectedFindings, createFinding(fileToCheck, "Interesting File Name - "+p.GetDetectedFileType(), p.GetFindingPriority()))
 		}
 	}
@@ -42,6 +53,12 @@ func (detector *InterestingFilenameDetector) Check(output interfaces.OutputForma
 	findingWithHighestPriority := interfaces.GetFindingWithHighestPriority(detectedFindings)
 	output.AddFinding(findingWithHighestPriority)
 	return nil
+}
+
+// normalizePath converts Windows and Unix path separators to '/' so that path patterns
+// work independently of the operating system the scan runs on.
+func normalizePath(path string) string {
+	return strings.ReplaceAll(path, "\\", "/")
 }
 
 func createFinding(fileToCheck interfaces.LoadedFile, fileType string, priority interfaces.FindingPriority) interfaces.Finding {

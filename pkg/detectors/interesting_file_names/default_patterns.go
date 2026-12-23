@@ -76,15 +76,16 @@ func loadDefaultPatterns() []Pattern {
 	})
 
 	patterns = append(patterns, &pattern{
-		regexPattern: regexp.MustCompile("(\\|/)shadow"),
+		regexPattern: regexp.MustCompile("^shadow-?$"),
 		fileType:     "Filename is named 'shadow' indicating that it contains password hashes of a Linux system",
 		priority:     interfaces.FindingPriorityHigh,
 	})
 
 	patterns = append(patterns, &pattern{
-		regexPattern: regexp.MustCompile("Config(\\|/)SAM"),
-		fileType:     "Filename is named 'SAM' indicating that it contains password hashes of a Windows systems",
-		priority:     interfaces.FindingPriorityHigh,
+		regexPattern:  regexp.MustCompile("(?i)(^|/)config/sam$"),
+		fileType:      "Filename is named 'SAM' indicating that it contains password hashes of a Windows systems",
+		priority:      interfaces.FindingPriorityHigh,
+		matchFullPath: true,
 	})
 
 	return patterns

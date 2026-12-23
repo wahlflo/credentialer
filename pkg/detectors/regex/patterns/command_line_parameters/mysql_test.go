@@ -34,3 +34,17 @@ mysql -p"password" -u username -h hostname database_name
 	require.Equal(t, 1, len(matches))
 	require.Equal(t, "mysql -p\"password\"", matches[0])
 }
+
+func Test_HardcodedPasswordParameterInMySqlCli_hostname_with_dots(t *testing.T) {
+	testContent := `
+mysql -h db.example.com -u root -p"password" database_name
+`
+	matches := HardcodedPasswordParameterInMySqlCli().GetMatches("", []byte(testContent))
+	require.Equal(t, []string{"mysql -h db.example.com -u root -p\"password\""}, matches)
+}
+
+func Test_HardcodedPasswordParameterInMySqlCli_no_special_characters_in_option_value(t *testing.T) {
+	testContent := "mysql -u user^name -p\"password\" database_name\n"
+	matches := HardcodedPasswordParameterInMySqlCli().GetMatches("", []byte(testContent))
+	require.Empty(t, matches)
+}
