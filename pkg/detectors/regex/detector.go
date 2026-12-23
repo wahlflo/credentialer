@@ -1,8 +1,6 @@
 package regex
 
 import (
-	"bytes"
-
 	"github.com/wahlflo/credentialer/pkg/detectors/regex/patterns"
 	"github.com/wahlflo/credentialer/pkg/detectors/regex/patterns/command_line_parameters"
 	"github.com/wahlflo/credentialer/pkg/detectors/regex/patterns/hardcoded_credentials"
@@ -108,38 +106,58 @@ var BasicPattern = []patterns.Pattern{
 type Detector struct {
 	patterns []*patternWithKeywords
 	llm      interfaces.LlmConnector
+
+	// keyword prefilter: all keywords of all patterns, found with a single pass over the file
+	keywords       [][]byte
+	keywordIds     map[string]int
+	keywordMatcher *keywordMatcher
 }
 
-// patternWithKeywords caches the keywords of a pattern as byte slices,
-// so that they do not have to be converted for every scanned file.
+// patternWithKeywords links a pattern to the ids of its keywords in the keyword matcher
 type patternWithKeywords struct {
-	pattern  patterns.Pattern
-	keywords [][]byte
-}
-
-func newPatternWithKeywords(pattern patterns.Pattern) *patternWithKeywords {
-	entry := &patternWithKeywords{pattern: pattern}
-	if keywordPattern, ok := pattern.(patterns.KeywordPattern); ok {
-		for _, keyword := range keywordPattern.GetKeywords() {
-			entry.keywords = append(entry.keywords, patterns.ToLowerASCII([]byte(keyword)))
-		}
-	}
-	return entry
+	pattern    patterns.Pattern
+	keywordIds []int
 }
 
 func NewRegexDetector() *Detector {
 	detector := &Detector{
-		patterns: make([]*patternWithKeywords, 0, len(BasicPattern)),
-		llm:      nil,
+		patterns:   make([]*patternWithKeywords, 0, len(BasicPattern)),
+		keywordIds: make(map[string]int),
 	}
 	for _, pattern := range BasicPattern {
-		detector.AddPattern(pattern)
+		detector.addPattern(pattern)
 	}
+	detector.keywordMatcher = newKeywordMatcher(detector.keywords)
 	return detector
 }
 
+// AddPattern adds a pattern to the detector. It must not be called while files are scanned.
 func (detector *Detector) AddPattern(pattern patterns.Pattern) {
-	detector.patterns = append(detector.patterns, newPatternWithKeywords(pattern))
+	detector.addPattern(pattern)
+	detector.keywordMatcher = newKeywordMatcher(detector.keywords)
+}
+
+func (detector *Detector) addPattern(pattern patterns.Pattern) {
+	if detector.keywordIds == nil {
+		detector.keywordIds = make(map[string]int)
+	}
+	entry := &patternWithKeywords{pattern: pattern}
+	if keywordPattern, ok := pattern.(patterns.KeywordPattern); ok {
+		for _, keyword := range keywordPattern.GetKeywords() {
+			lowered := lowerKeyword(keyword)
+			if len(lowered) == 0 {
+				continue
+			}
+			id, exists := detector.keywordIds[string(lowered)]
+			if !exists {
+				id = len(detector.keywords)
+				detector.keywordIds[string(lowered)] = id
+				detector.keywords = append(detector.keywords, lowered)
+			}
+			entry.keywordIds = append(entry.keywordIds, id)
+		}
+	}
+	detector.patterns = append(detector.patterns, entry)
 }
 
 func (detector *Detector) Inject(llm interfaces.LlmConnector) {
@@ -147,25 +165,22 @@ func (detector *Detector) Inject(llm interfaces.LlmConnector) {
 }
 
 func (detector *Detector) Check(output interfaces.OutputFormatter, fileToCheck interfaces.LoadedFile) error {
-	// lower case copy of the content for the keyword prefilter, created at most once per file
-	var loweredContent []byte
+	var foundKeywords []bool
+	if detector.keywordMatcher != nil {
+		foundKeywords = detector.keywordMatcher.findKeywords(fileToCheck.GetContent())
+	}
 	for _, entry := range detector.patterns {
-		if len(entry.keywords) > 0 {
-			if loweredContent == nil {
-				loweredContent = patterns.ToLowerASCII(fileToCheck.GetContent())
-			}
-			if !containsAnyKeyword(loweredContent, entry.keywords) {
-				continue
-			}
+		if len(entry.keywordIds) > 0 && !containsAnyKeyword(foundKeywords, entry.keywordIds) {
+			continue
 		}
 		detector.checkPattern(output, fileToCheck, entry.pattern)
 	}
 	return nil
 }
 
-func containsAnyKeyword(loweredContent []byte, keywords [][]byte) bool {
-	for _, keyword := range keywords {
-		if bytes.Contains(loweredContent, keyword) {
+func containsAnyKeyword(foundKeywords []bool, keywordIds []int) bool {
+	for _, id := range keywordIds {
+		if id < len(foundKeywords) && foundKeywords[id] {
 			return true
 		}
 	}

@@ -240,6 +240,7 @@ func (customPattern) PerformQualityCheck(f interfaces.Finding, _ interfaces.Load
 func Test_patterns_without_keywords_are_always_evaluated(t *testing.T) {
 	detector := &Detector{}
 	detector.AddPattern(customPattern{})
+	detector.AddPattern(patterns.NewSimpleRegexPattern("custom without keywords and expressions", interfaces.FindingPriorityLow))
 	require.Equal(t, []string{"custom | needle"}, findings(detector, "a needle in a haystack"))
 }
 

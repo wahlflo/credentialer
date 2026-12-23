@@ -60,7 +60,9 @@ go run . -i <verzeichnis> -format json                             # Tool lokal 
 ## Performance
 
 Benchmark: `go test -run '^$' -bench RegexDetector -benchtime 20x ./pkg/detectors/regex/`
-(Stand #24: ~118 MB/s pro Worker für Dateien ohne Keywords, eine Dateikopie pro Datei).
+(Stand: ~170 MB/s pro Worker bei 83 Patterns für Dateien ohne Keywords, keine Kopie der Datei).
+Der Keyword-Prefilter ist ein Aho-Corasick-Automat (`pkg/detectors/regex/keyword_matcher.go`), der alle Keywords aller Patterns in **einem** Durchlauf findet – neue Keywords kosten daher praktisch nichts.
+- Hauptkosten aktuell: AWS-Secret-Key-Regex (kein Keyword möglich).
 
 Bekannte Hotspots:
 - Regexe ohne literales Präfix (Passwort-Hashes mit `(^|:|;)`, `ssh-` mit `(?i)`, curl/mysql/sshpass) kosten ~50 ms/MB – aber nur, wenn ihr Keyword in der Datei vorkommt.
