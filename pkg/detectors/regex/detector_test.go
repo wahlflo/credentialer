@@ -101,6 +101,7 @@ func corpus() string {
 		"5875234851:" + "AAG7sasdnsd782839213zGo-Kl_9qWeRtYu",
 		"SK" + strings.Repeat("0123456789abcdef", 2),
 		"github_" + "pat_" + strings.Repeat("A1b2", 5) + "Cd" + "_" + strings.Repeat("x9Y8", 14) + "zZ1",
+		"npm" + "_" + strings.Repeat("a", 30) + "1yLcDB",
 	}
 	return strings.Join(lines, "\n") + "\n"
 }
