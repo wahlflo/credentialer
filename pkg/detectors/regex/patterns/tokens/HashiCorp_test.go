@@ -48,3 +48,24 @@ func Test_HashiCorpVaultBatchToken_negative(t *testing.T) {
 		require.Empty(t, HashiCorpVaultBatchToken().GetMatches("", []byte(content)), content)
 	}
 }
+
+func Test_TerraformCloudApiToken_positive(t *testing.T) {
+	for _, token := range []string{
+		"aB3dE6gH9jK2mN" + ".atlas" + "v1." + strings.Repeat("xY9_=-z", 9) + "Ab3Cd",
+	} {
+		for _, content := range []string{token, "KEY=" + token + "\n", "x = \"" + token + "\"\r\n", "'" + token + "'"} {
+			require.Equal(t, []string{token}, TerraformCloudApiToken().GetMatches("", []byte(content)), content)
+		}
+	}
+}
+
+func Test_TerraformCloudApiToken_negative(t *testing.T) {
+	for _, content := range []string{
+		"aB3dE6gH9jK2m" + ".atlas" + "v1." + strings.Repeat("a", 67),
+		"aB3dE6gH9jK2mN" + ".atlas" + "v1." + strings.Repeat("a", 59),
+		"aB3dE6gH9jK2mN" + ".atlas" + "v1." + strings.Repeat("a", 71),
+		"aB3dE6gH9jK2mN" + ".atlas" + "v2." + strings.Repeat("a", 67),
+	} {
+		require.Empty(t, TerraformCloudApiToken().GetMatches("", []byte(content)), content)
+	}
+}

@@ -59,6 +59,7 @@ var BasicPattern = []patterns.Pattern{
 	tokens.StripeApiKey(),
 	tokens.TelegramBotToken(),
 	tokens.TwilioAccessToken(),
+	tokens.TerraformCloudApiToken(),
 	tokens.HashiCorpVaultServiceToken(),
 	tokens.HashiCorpVaultBatchToken(),
 	tokens.GoogleOAuthClientSecret(),

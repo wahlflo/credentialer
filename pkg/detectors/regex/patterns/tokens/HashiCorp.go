@@ -20,3 +20,10 @@ func HashiCorpVaultBatchToken() patterns.Pattern {
 	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("hvb\\.[a-zA-Z0-9_-]{24,}"), 0)
 	return pattern
 }
+
+func TerraformCloudApiToken() patterns.Pattern {
+	pattern := patterns.NewSimpleRegexPattern("Terraform Cloud / HCP Terraform - API Token", interfaces.FindingPriorityHigh)
+	pattern.AddKeywords(".atlasv1.")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("[a-zA-Z0-9]{14}\\.atlasv1\\.[a-zA-Z0-9_=-]{60,70}"), 0)
+	return pattern
+}
