@@ -8,6 +8,7 @@ import (
 
 func CredentialsInUri() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("URI containing hardcoded credentials", interfaces.FindingPriorityMedium)
+	pattern.AddKeywords("://")
 
 	// As there a many protocols where credentials can be hardcoded in the URI
 	// like: http|https|ftp|sftp|smtp|imap|pop3|ldap|telnet|ssh|mysql|postgresql|rdp|vnc|...

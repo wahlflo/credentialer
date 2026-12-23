@@ -8,6 +8,7 @@ import (
 
 func PyPiAuthenticationToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("PyPi - Authentication Token", interfaces.FindingPriorityHigh)
-	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(pypi-[a-zA-Z0-9_-]+)(\\W|$)"), 2)
+	pattern.AddKeywords("pypi-")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("pypi-[a-zA-Z0-9_-]+"), 0)
 	return pattern
 }

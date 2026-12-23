@@ -9,6 +9,7 @@ import (
 
 func PuttyPrivateKeys() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Private Key - Key for Putty", interfaces.FindingPriorityHigh)
+	pattern.AddKeywords("putty-user-key-file-")
 	pattern.AddRegexPattern(regexp.MustCompile("(?is)PuTTY-User-Key-File-\\d: .*"), 0)
 	pattern.SetQualityCheck(puttyPrivateKeyQualityCheck)
 	return pattern

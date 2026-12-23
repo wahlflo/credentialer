@@ -11,6 +11,7 @@ import (
 
 func PrivateKeyGeneric() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Private Key", interfaces.FindingPriorityHigh)
+	pattern.AddKeywords("private key")
 
 	pattern.AddRegexPattern(regexp.MustCompile("(?is)-----BEGIN.{0,20}? PRIVATE KEY( BLOCK)?-----(.*?)-----END.{0,20}? PRIVATE KEY( BLOCK)?-----"), 0)
 

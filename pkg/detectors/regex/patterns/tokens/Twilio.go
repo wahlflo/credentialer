@@ -8,6 +8,7 @@ import (
 
 func TwilioAccessToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Twilio - API Key", interfaces.FindingPriorityHigh)
-	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(SK[0-9a-fA-F]{32})(\\W|$)"), 2)
+	pattern.AddKeywords("sk")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("SK[0-9a-fA-F]{32}"), 0)
 	return pattern
 }

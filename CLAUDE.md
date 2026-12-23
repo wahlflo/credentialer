@@ -34,10 +34,12 @@ go run . -i <verzeichnis> -format json                             # Tool lokal 
 - `llms/` – Ollama-Connector für die False-Positive-Filterung.
 
 ### Neues Regex-Pattern hinzufügen
-1. Datei in passender Kategorie unter `pkg/detectors/regex/patterns/` anlegen (Vorlage: `tokens/PyPi.go`).
-2. In `BasicPattern` in `pkg/detectors/regex/detector.go` eintragen.
-3. `<Name>_test.go` daneben mit positiven **und** negativen Fällen (Vorlage: `tokens/PyPi_test.go`).
-4. README-Liste der Detektoren aktualisieren.
+1. Datei in passender Kategorie unter `pkg/detectors/regex/patterns/` anlegen (Vorlage: `tokens/GitHub.go`).
+2. **Keywords setzen** (`pattern.AddKeywords("ghp_")`): Das Pattern läuft nur, wenn eines der Keywords (case-insensitive) in der Datei vorkommt. Jeder vollständige Regex-Match muss ein Keyword enthalten, sonst gehen Funde verloren (`Test_every_keyword_pattern_match_contains_keyword` prüft das).
+3. **Token-Regexe mit festem Präfix** über `AddRegexPatternWithWordBoundaries(regexp.MustCompile("ghp_[a-zA-Z0-9]{36}"), 0)` statt `(\W|^)(...)(\W|$)` anlegen – das ist ~100× schneller, weil Go's regexp nur bei literalem Präfix schnell springen kann. Diese Regexe dürfen kein `^`, `$`, `\b` verwenden. Nur geeignet, wenn die Zeichenklassen nur Wortzeichen enthalten oder gierige Teile nicht auf Nicht-Wortzeichen enden können (sonst `AddRegexPattern` mit klassischer Form).
+4. In `BasicPattern` in `pkg/detectors/regex/detector.go` eintragen und ein Beispiel zu `corpus()` in `pkg/detectors/regex/detector_test.go` hinzufügen (Äquivalenztest Prefilter an/aus).
+5. `<Name>_test.go` daneben mit positiven **und** negativen Fällen.
+6. README-Liste der Detektoren aktualisieren.
 
 ## Arbeitsregeln (verbindlich)
 
@@ -55,9 +57,12 @@ go run . -i <verzeichnis> -format json                             # Tool lokal 
 5. **Nur geänderte Dateien formatieren** (`gofmt -w <datei>`), nicht ganze Verzeichnisse: Das Repo nutzt `core.autocrlf=true`, `gofmt -w` auf Ordner wandelt CRLF→LF und erzeugt Scheinänderungen in unbeteiligten Dateien.
 6. Bestehende Code-Konventionen beibehalten (Konstruktoren `NewXxx`, Patterns als Funktionen, die `patterns.Pattern` zurückgeben).
 
-## Bekannte Performance-Hotspots
+## Performance
 
-- `SimpleRegexPattern.GetMatches` konvertiert `string(file)` für **jede** Regex jedes Patterns erneut → eine Kopie der Datei pro Regex.
-- `InterestingFilenameDetector.Check` konvertiert den Dateinamen pro Pattern in `[]byte`.
+Benchmark: `go test -run '^$' -bench RegexDetector -benchtime 20x ./pkg/detectors/regex/`
+(Stand #24: ~118 MB/s pro Worker für Dateien ohne Keywords, eine Dateikopie pro Datei).
+
+Bekannte Hotspots:
+- Regexe ohne literales Präfix (Passwort-Hashes mit `(^|:|;)`, `ssh-` mit `(?i)`, curl/mysql/sshpass) kosten ~50 ms/MB – aber nur, wenn ihr Keyword in der Datei vorkommt.
 - Nur eine Goroutine liest Dateien (`preloadFilesLoop`) – bei langsamen Datenträgern/Netzlaufwerken potenzieller Engpass.
 - Resume-Datei wird komplett per `os.ReadFile` + `strings.Split` geladen.

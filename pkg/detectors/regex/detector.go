@@ -1,6 +1,8 @@
 package regex
 
 import (
+	"bytes"
+
 	"github.com/wahlflo/credentialer/pkg/detectors/regex/patterns"
 	"github.com/wahlflo/credentialer/pkg/detectors/regex/patterns/command_line_parameters"
 	"github.com/wahlflo/credentialer/pkg/detectors/regex/patterns/hardcoded_credentials"
@@ -60,19 +62,40 @@ var BasicPattern = []patterns.Pattern{
 }
 
 type Detector struct {
-	patterns []patterns.Pattern
+	patterns []*patternWithKeywords
 	llm      interfaces.LlmConnector
 }
 
+// patternWithKeywords caches the keywords of a pattern as byte slices,
+// so that they do not have to be converted for every scanned file.
+type patternWithKeywords struct {
+	pattern  patterns.Pattern
+	keywords [][]byte
+}
+
+func newPatternWithKeywords(pattern patterns.Pattern) *patternWithKeywords {
+	entry := &patternWithKeywords{pattern: pattern}
+	if keywordPattern, ok := pattern.(patterns.KeywordPattern); ok {
+		for _, keyword := range keywordPattern.GetKeywords() {
+			entry.keywords = append(entry.keywords, patterns.ToLowerASCII([]byte(keyword)))
+		}
+	}
+	return entry
+}
+
 func NewRegexDetector() *Detector {
-	return &Detector{
-		patterns: BasicPattern,
+	detector := &Detector{
+		patterns: make([]*patternWithKeywords, 0, len(BasicPattern)),
 		llm:      nil,
 	}
+	for _, pattern := range BasicPattern {
+		detector.AddPattern(pattern)
+	}
+	return detector
 }
 
 func (detector *Detector) AddPattern(pattern patterns.Pattern) {
-	detector.patterns = append(detector.patterns, pattern)
+	detector.patterns = append(detector.patterns, newPatternWithKeywords(pattern))
 }
 
 func (detector *Detector) Inject(llm interfaces.LlmConnector) {
@@ -80,10 +103,29 @@ func (detector *Detector) Inject(llm interfaces.LlmConnector) {
 }
 
 func (detector *Detector) Check(output interfaces.OutputFormatter, fileToCheck interfaces.LoadedFile) error {
-	for _, pattern := range detector.patterns {
-		detector.checkPattern(output, fileToCheck, pattern)
+	// lower case copy of the content for the keyword prefilter, created at most once per file
+	var loweredContent []byte
+	for _, entry := range detector.patterns {
+		if len(entry.keywords) > 0 {
+			if loweredContent == nil {
+				loweredContent = patterns.ToLowerASCII(fileToCheck.GetContent())
+			}
+			if !containsAnyKeyword(loweredContent, entry.keywords) {
+				continue
+			}
+		}
+		detector.checkPattern(output, fileToCheck, entry.pattern)
 	}
 	return nil
+}
+
+func containsAnyKeyword(loweredContent []byte, keywords [][]byte) bool {
+	for _, keyword := range keywords {
+		if bytes.Contains(loweredContent, keyword) {
+			return true
+		}
+	}
+	return false
 }
 
 func (detector *Detector) checkPattern(output interfaces.OutputFormatter, fileToCheck interfaces.LoadedFile, pattern patterns.Pattern) {

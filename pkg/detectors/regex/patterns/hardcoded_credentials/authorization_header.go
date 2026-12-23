@@ -8,6 +8,7 @@ import (
 
 func AuthorizationHttpHeader() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("HTTP Header contains credentials", interfaces.FindingPriorityHigh)
+	pattern.AddKeywords("authorization=")
 	pattern.AddRegexPattern(regexp.MustCompile("Authorization=(basic|bearer)\\s+([a-zA-Z0-9_\\-:\\\\.=]+)"), 2)
 	return pattern
 }

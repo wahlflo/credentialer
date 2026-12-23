@@ -8,30 +8,35 @@ import (
 
 func GitHubPersonalAccessToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("GitHub - Personal Access Token", interfaces.FindingPriorityHigh)
-	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(ghp_[a-zA-Z0-9]{36})(\\W|$)"), 2)
+	pattern.AddKeywords("ghp_")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("ghp_[a-zA-Z0-9]{36}"), 0)
 	return pattern
 }
 
 func GitHubOAuthAccessToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("GitHub - OAuth Access Token", interfaces.FindingPriorityHigh)
-	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(gho_[a-zA-Z0-9]{36})(\\W|$)"), 2)
+	pattern.AddKeywords("gho_")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("gho_[a-zA-Z0-9]{36}"), 0)
 	return pattern
 }
 
 func GitHubAppUserToServerToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("GitHub - App user-to-server Token", interfaces.FindingPriorityHigh)
-	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(ghu_[a-zA-Z0-9]{36})(\\W|$)"), 2)
+	pattern.AddKeywords("ghu_")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("ghu_[a-zA-Z0-9]{36}"), 0)
 	return pattern
 }
 
 func GitHubServerToServerToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("GitHub - App server-to-server Token", interfaces.FindingPriorityHigh)
-	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(ghs_[a-zA-Z0-9]{36})(\\W|$)"), 2)
+	pattern.AddKeywords("ghs_")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("ghs_[a-zA-Z0-9]{36}"), 0)
 	return pattern
 }
 
 func GitHubAppRefreshToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("GitHub - App refresh token", interfaces.FindingPriorityHigh)
-	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(ghr_[a-zA-Z0-9]{36})(\\W|$)"), 2)
+	pattern.AddKeywords("ghr_")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("ghr_[a-zA-Z0-9]{36}"), 0)
 	return pattern
 }

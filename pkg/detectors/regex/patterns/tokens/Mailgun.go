@@ -8,6 +8,7 @@ import (
 
 func MailgunAccessToken() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Mailgun - Access Token", interfaces.FindingPriorityHigh)
-	pattern.AddRegexPattern(regexp.MustCompile("(?m)(\\W|^)(key-[0-9a-zA-Z]{32})(\\W|$)"), 2)
+	pattern.AddKeywords("key-")
+	pattern.AddRegexPatternWithWordBoundaries(regexp.MustCompile("key-[0-9a-zA-Z]{32}"), 0)
 	return pattern
 }

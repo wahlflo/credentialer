@@ -8,6 +8,7 @@ import (
 
 func OpenSSHPublicKey() patterns.Pattern {
 	pattern := patterns.NewSimpleRegexPattern("Public Key", interfaces.FindingPriorityInformative)
+	pattern.AddKeywords("ssh-")
 	pattern.AddRegexPattern(regexp.MustCompile("(?is)ssh-(ed\\d+|rsa|ecdsa-.?) AAAA(\\w|/|\\+)+ (.{0,40})?"), 0)
 	return pattern
 }
