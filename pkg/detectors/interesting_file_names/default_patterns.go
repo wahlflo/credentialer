@@ -134,5 +134,17 @@ func loadDefaultPatterns() []Pattern {
 		matchFullPath: true,
 	})
 
+	patterns = append(patterns, &pattern{
+		regexPattern: regexp.MustCompile("(?i)\\.(ppk|p12|pfx|jks|keystore|bks|kdb|kdbx)$"),
+		fileType:     "Key store, password vault or private key file",
+		priority:     interfaces.FindingPriorityHigh,
+	})
+
+	patterns = append(patterns, &pattern{
+		regexPattern: regexp.MustCompile("(?i)\\.ovpn$"),
+		fileType:     "OpenVPN configuration which may contain inline private keys",
+		priority:     interfaces.FindingPriorityMedium,
+	})
+
 	return patterns
 }
