@@ -56,6 +56,7 @@ any obvious false positives if necessary
   - Public Keys
     - which are itself not a security issue but good information together with leaked private keys
   - Detections of hardcoded Tokens:
+    - age - Encryption Secret Key
     - Amazon Marketing Services - Authentication Token
     - Anthropic - Admin API Key
     - Anthropic - API Key
