@@ -94,5 +94,17 @@ func loadDefaultPatterns() []Pattern {
 		priority:     interfaces.FindingPriorityHigh,
 	})
 
+	patterns = append(patterns, &pattern{
+		regexPattern: regexp.MustCompile("^(\\.git-credentials|[._]netrc|\\.pgpass)$"),
+		fileType:     "Credential store file (.git-credentials, .netrc, .pgpass) containing plain text credentials",
+		priority:     interfaces.FindingPriorityHigh,
+	})
+
+	patterns = append(patterns, &pattern{
+		regexPattern: regexp.MustCompile("^(\\.npmrc|\\.pypirc)$"),
+		fileType:     "Package manager configuration (.npmrc, .pypirc) which may contain access tokens",
+		priority:     interfaces.FindingPriorityMedium,
+	})
+
 	return patterns
 }
