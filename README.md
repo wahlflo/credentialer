@@ -57,6 +57,8 @@ any obvious false positives if necessary
     - which are itself not a security issue but good information together with leaked private keys
   - Detections of hardcoded Tokens:
     - Amazon Marketing Services - Authentication Token
+    - Anthropic - Admin API Key
+    - Anthropic - API Key
     - AWS - Access Key ID
     - AWS - Secret Key
     - Facebook - Access Token

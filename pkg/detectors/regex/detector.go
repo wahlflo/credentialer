@@ -59,6 +59,8 @@ var BasicPattern = []patterns.Pattern{
 	tokens.StripeApiKey(),
 	tokens.TelegramBotToken(),
 	tokens.TwilioAccessToken(),
+	tokens.AnthropicApiKey(),
+	tokens.AnthropicAdminApiKey(),
 	tokens.NpmAccessToken(),
 	tokens.GitHubFineGrainedPersonalAccessToken(),
 }
