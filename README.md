@@ -121,6 +121,7 @@ any obvious false positives if necessary
     - Telegram - Bot Authentication Token
     - Terraform Cloud / HCP Terraform - API Token
     - Twilio - API Key
+  - JSON Web Tokens (JWT): reported with priority `low`, issuer and expiration date are added to the finding name
   - Checksum validation: classic GitHub tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`) and npm tokens (`npm_`) contain a CRC32 checksum. Tokens with an invalid checksum (e.g. placeholders in documentation) are reported with priority `low`.
 
 ### Something missing?
